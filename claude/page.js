@@ -24,17 +24,15 @@ function isIncognito() {
 }
 
 // An incognito chat's temporary conversation. Null outside incognito, or before the first message
-// creates it. claude.ai kept it in sessionStorage; the current layout (2026-12) drops that key and
-// puts the chat in the URL instead, as /chat/<uuid>?incognito.
+// creates it. The current layout (2026-12) puts it in the URL, as /chat/<uuid>?incognito; older
+// builds kept it only in sessionStorage.
 function getIncognitoConversationId() {
 	if (!isIncognito()) return null;
 	try {
-		const stored = JSON.parse(sessionStorage.getItem('incognito_temporary_conversation_uuid'))?.uuid;
-		if (stored) return stored;
+		return getConversationId() ?? JSON.parse(sessionStorage.getItem('incognito_temporary_conversation_uuid'))?.uuid ?? null;
 	} catch (e) {
-		// Fall through to the URL.
+		return null;
 	}
-	return getConversationId();
 }
 
 function getProjectId() {
