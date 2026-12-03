@@ -12,7 +12,8 @@ const CLAUDE_CLASSES = {
 
 	// Modal
 	MODAL_BACKDROP: 'fixed inset-0 flex items-center justify-center z-50',
-	MODAL_CONTAINER: 'bg-bg-100 rounded-lg p-6 shadow-xl max-w-md w-full mx-4 border border-border-300',
+	// text-body: claude.ai's new UI sizes dialog text at its body size (14px), not the page's 16px.
+	MODAL_CONTAINER: 'bg-bg-100 text-body rounded-lg p-6 shadow-xl max-w-md w-full mx-4 border border-border-300',
 	MODAL_HEADING: 'text-lg font-semibold mb-4 text-text-100',
 
 	// Form elements
@@ -73,7 +74,9 @@ function legacyColorStyles() {
 		'bg-500': '--cds-surface-0', 'border-300': '--cds-alpha-2', 'accent-100': '--cds-bg-accent',
 	};
 	const text = {
-		'text-000': '--cds-text-primary', 'text-100': '--cds-text-primary', 'text-200': '--cds-text-primary',
+		// text-200 was the dimmer label shade; the new palette has nothing between primary and secondary.
+		'text-000': '--cds-text-primary', 'text-100': '--cds-text-primary',
+		'text-200': 'color-mix(in srgb, var(--cds-text-primary) 50%, var(--cds-text-secondary))',
 		'text-300': '--cds-text-secondary', 'text-400': '--cds-text-secondary', 'text-500': '--cds-text-muted',
 		'accent-600': '--cds-text-accent',
 	};
@@ -99,11 +102,49 @@ function legacyColorStyles() {
 	for (const [variant, wrap] of variants) {
 		for (const [prefix, property, tokens] of utilities) {
 			for (const [name, token] of Object.entries(tokens)) {
-				rules.push(`${wrap('.' + CSS.escape(variant + prefix + name))} { ${property}: var(${token}); }`);
+				const value = token.startsWith('--') ? `var(${token})` : token;
+				rules.push(`${wrap('.' + CSS.escape(variant + prefix + name))} { ${property}: ${value}; }`);
 			}
 		}
 	}
-	return `@layer utilities {\n${rules.join('\n')}\n}`;
+	return `@layer utilities {\n${rules.join('\n')}\n${legacyUtilityRules()}\n}`;
+}
+
+// The same UI also dropped non-color utilities the kit and its callers use. Same scheme as the colors
+// (layered, :where), values from claude.ai's surviving equivalents (text-body-*, border, ring-offset-1)
+// or Tailwind's own.
+function legacyUtilityRules() {
+	const bodyFont = (weight, axis) => `font-size: var(--cds-font-size-body); line-height: var(--cds-leading-body); `
+		+ `font-weight: ${weight}; --cds-font-axis-wght: ${axis}; `
+		+ `font-variation-settings: var(--font-opsz-axis,) var(--cds-font-axis-wght,) "GRAD" var(--cds-font-grad,0);`;
+	const rules = {
+		'font-base': bodyFont('var(--cds-font-weight-body,var(--cds-font-weight-regular))', 'var(--cds-font-axis-wght-body,var(--cds-font-axis-wght-regular))'),
+		'font-base-bold': bodyFont('var(--cds-font-weight-os-medium,var(--cds-font-weight-control,var(--cds-font-weight-medium)))', 'var(--cds-font-axis-wght-control,var(--cds-font-axis-wght-medium))'),
+		'border-0.5': 'border-style: var(--tw-border-style); border-width: 0.5px;',
+		'z-tooltip': 'z-index: 9999;',
+		'text-[13px]/[18px]': 'font-size: 13px; line-height: 18px;',
+		'!text-muted': 'color: var(--cds-text-muted) !important;',
+		'!h-7': 'height: 1.75rem !important;',
+		'!text-xs': 'font-size: 0.75rem !important; line-height: 1rem !important;',
+		'mr-2': 'margin-right: 0.5rem;',
+		'ml-4': 'margin-left: 1rem;',
+		'pl-5': 'padding-left: 1.25rem;',
+		'min-h-[100px]': 'min-height: 100px;',
+		'rounded-bl-lg': 'border-bottom-left-radius: var(--radius-lg);',
+		'accent-clay-emphasized': 'accent-color: var(--cds-bg-accent);',
+		'ring-offset-2': '--tw-ring-offset-width: 2px; --tw-ring-offset-shadow: var(--tw-ring-inset,) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);',
+		'transition-all': 'transition-property: all; transition-timing-function: var(--tw-ease,var(--default-transition-timing-function)); transition-duration: var(--tw-duration,var(--default-transition-duration));',
+		'ease-[cubic-bezier(0.165,0.85,0.45,1)]': '--tw-ease: cubic-bezier(0.165,0.85,0.45,1); transition-timing-function: cubic-bezier(0.165,0.85,0.45,1);',
+	};
+	const sel = name => '.' + CSS.escape(name);
+	return [
+		...Object.entries(rules).map(([name, decl]) => `:where(${sel(name)}) { ${decl} }`),
+		`:where(${sel('active:scale-95')}:active) { --tw-scale-x: 95%; --tw-scale-y: 95%; scale: var(--tw-scale-x) var(--tw-scale-y); }`,
+		`:where(${sel('disabled:drop-shadow-none')}:disabled) { filter: none; }`,
+		`:where(.peer:disabled ~ ${sel('peer-disabled:opacity-50')}) { opacity: 0.5; }`,
+		`:where(.group\\/switch:hover ${sel('group-hover/switch:opacity-80')}) { opacity: 0.8; }`,
+		`@media (min-width: 40rem) { :where(${sel('sm:text-[0.75rem]')}) { font-size: 0.75rem; } }`,
+	].join('\n');
 }
 
 // Component creators
