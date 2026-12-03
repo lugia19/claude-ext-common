@@ -64,7 +64,10 @@ These exist because two extensions load this code into the same page.
   table changes; `decodeBard` looks the table up at call time.
 - **The page DOM is shared too.** Don't inject a stylesheet with a fixed id or shared class names
   whose rules could differ between versions. Style with claude.ai's own Tailwind/CDS classes and
-  inline styles.
+  inline styles. The one exception is `ui/components.js` re-providing claude.ai classes that its build
+  dropped (`space-y-*`, the legacy color tokens): keep those rules identical in meaning across versions,
+  and put new ones in claude.ai's `@layer utilities` wrapped in `:where()`, so its own definition wins
+  wherever it still exists (an unlayered rule would beat claude.ai's layered utilities outright).
 - **Never locate claude.ai elements by visible text, `aria-label`, `alt` or `title`**: claude.ai
   localizes its UI. Use `data-testid`, `data-cds`, or structure.
 

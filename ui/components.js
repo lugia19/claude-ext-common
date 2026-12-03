@@ -56,8 +56,55 @@ claudeUiStyles.textContent = `
 	.space-y-2 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem; }
 	.space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.75rem; }
 	.space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; }
-`;
+` + legacyColorStyles();
 if (document.head) document.head.appendChild(claudeUiStyles);
+
+// claude.ai's new UI (an A/B test as of 2026-12) dropped the legacy color utilities (bg-bg-*,
+// text-text-*, border-border-*, *-accent-*) and the --bg-100-style variables behind them, which left
+// our modals transparent. Re-provide them (every variant of each, used or not) on the theme-aware CDS
+// tokens that replaced them. They go in claude.ai's own `utilities` cascade layer with zero specificity
+// (:where), so wherever claude.ai still defines a class (the A/B control group) its rule wins; ours
+// only fill in where it's gone. Plain rules come before every hover:/focus:/... variant, as in Tailwind,
+// so a variant beats a plain class whatever the token order.
+function legacyColorStyles() {
+	const bg = {
+		'bg-000': '--cds-surface-popover', 'bg-50': '--cds-surface-popover', 'bg-100': '--cds-surface-popover',
+		'bg-200': '--cds-fill-field', 'bg-300': '--cds-bg-neutral-hover', 'bg-400': '--cds-fill-secondary',
+		'bg-500': '--cds-surface-0', 'border-300': '--cds-alpha-2', 'accent-100': '--cds-bg-accent',
+	};
+	const text = {
+		'text-000': '--cds-text-primary', 'text-100': '--cds-text-primary', 'text-200': '--cds-text-primary',
+		'text-300': '--cds-text-secondary', 'text-400': '--cds-text-secondary', 'text-500': '--cds-text-muted',
+		'accent-600': '--cds-text-accent',
+	};
+	const border = {
+		'border-200': '--cds-alpha-3', 'border-300': '--cds-alpha-2', 'border-400': '--cds-alpha-1',
+		'text-400': '--cds-text-secondary', 'accent-200': '--cds-role-accent-300',
+	};
+	// [class prefix, CSS property, token table]
+	const utilities = [['bg-', 'background-color', bg], ['text-', 'color', text], ['border-', 'border-color', border]];
+	// [variant prefix, what to put around the class selector]
+	const variants = [
+		['', s => `:where(${s})`],
+		['hover:', s => `:where(${s}:hover)`],
+		['focus:', s => `:where(${s}:focus)`],
+		['active:', s => `:where(${s}:active)`],
+		['group-hover/btn:', s => `:where(.group\\/btn:hover ${s})`],
+		['placeholder:', s => `:where(${s})::placeholder`],
+	];
+	const rules = [
+		`:where(.ring-accent-200) { --tw-ring-color: var(--cds-role-accent-300); }`,
+		`:where(.ring-offset-bg-300) { --tw-ring-offset-color: var(--cds-surface-1); }`,
+	];
+	for (const [variant, wrap] of variants) {
+		for (const [prefix, property, tokens] of utilities) {
+			for (const [name, token] of Object.entries(tokens)) {
+				rules.push(`${wrap('.' + CSS.escape(variant + prefix + name))} { ${property}: var(${token}); }`);
+			}
+		}
+	}
+	return `@layer utilities {\n${rules.join('\n')}\n}`;
+}
 
 // Component creators
 class ClaudeModal {
