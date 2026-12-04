@@ -14,7 +14,7 @@
 (function () {
 	'use strict';
 
-	const VERSION = 5; // 1: the unversioned first release, which filled members with ??=; 3: bard decoding; 4: bard encoding, frame rewriting; 5: bardRpcRequest
+	const VERSION = 6; // 1: the unversioned first release, which filled members with ??=; 3: bard decoding; 4: bard encoding, frame rewriting; 5: bardRpcRequest; 6: URL fragments ignored
 
 	const existing = globalThis.ClaudeExtNet;
 	if (existing && (existing.VERSION ?? 1) >= VERSION) return;
@@ -48,10 +48,16 @@
 
 	// ======== claude.ai API URLs ========
 
+	// A URL without its query string or fragment. Not just the query: claude.ai sends messages to
+	// .../completion#send (2026-12), which an endsWith('/completion') on the query-stripped URL misses.
+	function urlPath(url) {
+		return String(url).split(/[?#]/, 1)[0];
+	}
+
 	// { orgId, conversationId } from an API URL (/organizations/<id>/chat_conversations/<id>/...).
 	// Either is null when the URL doesn't have it.
 	net.getApiIds = function (url) {
-		const path = String(url).split('?')[0];
+		const path = urlPath(url);
 		return {
 			orgId: path.match(/\/organizations\/([^/]+)/)?.[1] ?? null,
 			conversationId: path.match(/\/chat_conversations\/([^/]+)/)?.[1] ?? null,
@@ -61,7 +67,7 @@
 	// Whether a URL is a message send (.../completion). With { retry: true }, also a regenerate
 	// (.../retry_completion). The retry choice is explicit because callers differ on purpose.
 	net.isCompletionUrl = function (url, { retry = false } = {}) {
-		const path = String(url).split('?')[0];
+		const path = urlPath(url);
 		return path.endsWith('/completion') || (retry && path.endsWith('/retry_completion'));
 	};
 
