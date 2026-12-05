@@ -1,0 +1,12 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+message CardDraftEdit {
+  string tool_use_id = 1;
+  uint32 variant_index = 2;
+  string label = 3;
+  string subject = 4;
+  string body = 5;
+  bool open = 6;
+}

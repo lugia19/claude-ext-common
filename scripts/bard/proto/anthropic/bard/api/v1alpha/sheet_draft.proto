@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+message SheetDraft {
+  string page_id = 1;
+  string node_id = 2;
+  repeated anthropic.bard.api.v1alpha.SheetDraftWrite writes = 3;
+  bool is_whole = 4;
+  bool is_truncated = 5;
+}
+
+message SheetDraftWrite {
+  string sheet = 1;
+  string top_left = 2;
+  repeated anthropic.bard.api.v1alpha.SheetDraftRow rows = 3;
+}
+
+message SheetDraftRow {
+  repeated anthropic.bard.api.v1alpha.SheetDraftCell cells = 1;
+}
+
+message SheetDraftCell {
+  oneof value {
+    string text = 1;
+    string number = 2;
+    bool formula = 3;
+  }
+}

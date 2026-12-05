@@ -2,9 +2,14 @@ syntax = "proto3";
 
 package anthropic.bard.api.v1alpha;
 
+import "anthropic/bard/api/v1alpha/about_page.proto";
 import "anthropic/bard/api/v1alpha/actor.proto";
+import "anthropic/bard/api/v1alpha/ask_explanations.proto";
+import "anthropic/bard/api/v1alpha/computer_access_detail.proto";
 import "anthropic/bard/api/v1alpha/content.proto";
+import "anthropic/bard/api/v1alpha/credential_request_detail.proto";
 import "anthropic/bard/api/v1alpha/display_table.proto";
+import "anthropic/bard/api/v1alpha/folder_access_detail.proto";
 import "google/protobuf/any.proto";
 import "google/protobuf/timestamp.proto";
 
@@ -31,6 +36,7 @@ message SelectOption {
   anthropic.bard.api.v1alpha.ElicitationResponse.ApprovalOption approval_option = 5;
   bool is_deny = 6;
   string preview = 7;
+  optional anthropic.bard.api.v1alpha.StructuredCardLink description_link = 8;
 }
 
 message FormField {
@@ -53,6 +59,12 @@ message FormField {
   bool multiline = 7;
   bool required = 8;
   anthropic.bard.api.v1alpha.FormField.TextKind text_kind = 9;
+  optional int32 min_length = 10;
+  optional int32 max_length = 11;
+  optional double minimum = 12;
+  optional double maximum = 13;
+  optional int32 min_items = 14;
+  optional int32 max_items = 15;
 }
 
 message StringList {
@@ -75,6 +87,7 @@ message ElicitationRequest {
     STATUS_PENDING = 1;
     STATUS_COMPLETED = 2;
     STATUS_CANCELLED = 3;
+    STATUS_KEPT = 4;
   }
   enum Kind {
     KIND_UNSPECIFIED = 0;
@@ -87,6 +100,7 @@ message ElicitationRequest {
     KIND_CREDENTIAL_REFRESH = 7;
     KIND_CONNECTOR_RECONNECT = 8;
     KIND_ATTUNE_SCORE = 9;
+    KIND_SITE_SIGN_IN = 10;
   }
   enum DecisionReasonType {
     DECISION_REASON_TYPE_UNSPECIFIED = 0;
@@ -107,6 +121,11 @@ message ElicitationRequest {
     STEP_UP_REASON_NO_PROOF = 1;
     STEP_UP_REASON_PROOF_REJECTED = 2;
   }
+  enum LateRun {
+    LATE_RUN_UNSPECIFIED = 0;
+    LATE_RUN_WAITING = 1;
+    LATE_RUN_NOT_RUN = 2;
+  }
   message ReportedAction {
     enum Subject {
       SUBJECT_UNSPECIFIED = 0;
@@ -114,6 +133,13 @@ message ElicitationRequest {
       SUBJECT_SCHEDULE_TASK = 2;
       SUBJECT_SCHEDULE_TASK_CHANGE = 3;
       SUBJECT_PLAN = 4;
+      SUBJECT_CONNECTOR_QUESTION = 5;
+      SUBJECT_HORIZON_CHECK = 6;
+      SUBJECT_HORIZON_FORM = 7;
+      SUBJECT_PLUGIN_OFFER = 8;
+      SUBJECT_HORIZON_FILE = 9;
+      SUBJECT_CHROME_CHECK = 10;
+      SUBJECT_BUILT_IN_CHECK = 12;
     }
     message ResolvedResource {
       string resource_id = 1;
@@ -136,7 +162,55 @@ message ElicitationRequest {
     anthropic.bard.api.v1alpha.ElicitationRequest.ReportedAction.Subject subject = 7;
     anthropic.bard.api.v1alpha.ElicitationRequest.ReportedAction.ScheduleDetail schedule = 8;
     optional string display_summary = 9;
+    optional string browser_site = 13;
     anthropic.bard.api.v1alpha.ElicitationRequest.ReportedAction.PlanDetail plan = 11;
+    anthropic.bard.api.v1alpha.ComputerAccessDetail computer_access = 12;
+    anthropic.bard.api.v1alpha.CredentialRequestDetail credential_request = 18;
+    anthropic.bard.api.v1alpha.FolderAccessDetail folder_access = 21;
+    bool form_ask = 22;
+  }
+  message SiteSignIn {
+    enum Option {
+      OPTION_UNSPECIFIED = 0;
+      OPTION_TAKE_OVER = 1;
+    }
+    string site = 1;
+    repeated anthropic.bard.api.v1alpha.ElicitationRequest.SiteSignIn.Option options = 2;
+  }
+  message ConnectorBadge {
+    enum Kind {
+      KIND_UNSPECIFIED = 0;
+      KIND_VERIFIED = 1;
+    }
+    anthropic.bard.api.v1alpha.ElicitationRequest.ConnectorBadge.Kind kind = 1;
+    string name = 2;
+    optional int32 title_start_index = 3;
+    optional int32 title_end_index = 4;
+  }
+  message TitlePart {
+    enum Kind {
+      KIND_UNSPECIFIED = 0;
+      KIND_PLAIN = 1;
+      KIND_TOOL = 2;
+      KIND_CONNECTOR = 3;
+    }
+    string text = 1;
+    anthropic.bard.api.v1alpha.ElicitationRequest.TitlePart.Kind kind = 2;
+    anthropic.bard.api.v1alpha.Tooltip tooltip = 3;
+  }
+  message SettingsLink {
+    enum Target {
+      TARGET_UNSPECIFIED = 0;
+      TARGET_TRUSTED_DEVICES = 1;
+      TARGET_PASSKEYS = 2;
+    }
+    anthropic.bard.api.v1alpha.ElicitationRequest.SettingsLink.Target target = 1;
+    int32 start_index = 2;
+    int32 end_index = 3;
+  }
+  message Tip {
+    string text = 1;
+    repeated anthropic.bard.api.v1alpha.ElicitationRequest.SettingsLink links = 2;
   }
   anthropic.bard.api.v1alpha.ElicitationRequest.Status status = 1;
   string title = 2;
@@ -157,11 +231,27 @@ message ElicitationRequest {
   repeated anthropic.bard.api.v1alpha.DescriptionBlock rich_description = 18;
   optional bool holds_conversation = 19;
   anthropic.bard.api.v1alpha.Actor requester = 20;
+  optional string requester_id_hint = 27;
   optional bool accepts_typed_answer = 21;
   bool requires_user_interaction = 22;
+  bool takes_spoken_decision = 44;
+  bool tool_destructive = 45;
   anthropic.bard.api.v1alpha.ElicitationRequest.DecisionReasonType decision_reason_type = 23;
   anthropic.bard.api.v1alpha.Icon icon = 24;
   optional anthropic.bard.api.v1alpha.ElicitationRequest.StepUpReason step_up_reason = 25;
+  anthropic.bard.api.v1alpha.ElicitationRequest.SiteSignIn site_sign_in = 28;
+  bool options_only = 29;
+  anthropic.bard.api.v1alpha.LabelValueTable full_input_table = 31;
+  repeated anthropic.bard.api.v1alpha.ElicitationRequest.SettingsLink description_links = 32;
+  anthropic.bard.api.v1alpha.ElicitationRequest.Tip tip = 33;
+  bool content_withheld = 34;
+  bool answer_withheld = 35;
+  anthropic.bard.api.v1alpha.AboutPage about_page = 37;
+  repeated anthropic.bard.api.v1alpha.StructuredCardLink connector_rows = 39;
+  anthropic.bard.api.v1alpha.ElicitationRequest.LateRun late_run = 41;
+  anthropic.bard.api.v1alpha.ElicitationRequest.ConnectorBadge connector_badge = 42;
+  anthropic.bard.api.v1alpha.AskExplanations explanations = 43;
+  repeated anthropic.bard.api.v1alpha.ElicitationRequest.TitlePart title_parts = 46;
 }
 
 message ElicitationResponse {
@@ -181,6 +271,7 @@ message ElicitationResponse {
     APPROVAL_OPTION_ALWAYS = 2;
     APPROVAL_OPTION_PER_CHAT = 3;
     APPROVAL_OPTION_SITE = 4;
+    APPROVAL_OPTION_PER_CALL = 5;
   }
   message AlwaysAllowTool {
     string server_uuid = 1;
@@ -240,6 +331,7 @@ message Elicitation {
   repeated google.protobuf.Any extras = 6;
   anthropic.bard.api.v1alpha.Elicitation.Outcome outcome = 8;
   anthropic.bard.api.v1alpha.AlwaysAllowOutcome always_allow_outcome = 9;
+  optional string analytics_tool_name = 10;
 }
 
 message DescriptionBlock {
@@ -272,8 +364,13 @@ message ConsentNotice {
     KIND_NO_PAYLOAD = 6;
     KIND_REQUIRED_BY_ORG_POLICY = 7;
     KIND_ALLOW_SCOPE = 9;
+    KIND_PROTECTED_HEALTH_INFORMATION = 11;
+    KIND_CHECK_PASS_SET_ASIDE = 12;
   }
   anthropic.bard.api.v1alpha.ConsentNotice.Kind kind = 1;
+  optional bool is_warning = 2;
+  optional bool keep_in_view = 3;
+  optional string label = 4;
 }
 
 message ToolAttribution {

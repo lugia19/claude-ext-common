@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+message ReadLinkImagesRequest {
+  repeated string urls = 1;
+}
+
+message ReadLinkImagesResponse {
+  repeated string image_urls = 1;
+}

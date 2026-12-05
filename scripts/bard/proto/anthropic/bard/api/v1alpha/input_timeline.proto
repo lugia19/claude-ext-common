@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+message InputTimeline {
+  message Segment {
+    uint32 start_ms = 1;
+    uint32 end_ms = 2;
+    uint32 text_start = 3;
+    uint32 text_end = 4;
+    anthropic.bard.api.v1alpha.InputTimeline.Box marked = 5;
+    anthropic.bard.api.v1alpha.InputTimeline.Point point = 6;
+    bool point_carried_over = 7;
+  }
+  message Box {
+    uint32 left = 1;
+    uint32 top = 2;
+    uint32 right = 3;
+    uint32 bottom = 4;
+  }
+  message Point {
+    uint32 x = 1;
+    uint32 y = 2;
+  }
+  repeated anthropic.bard.api.v1alpha.InputTimeline.Segment segments = 1;
+  bool revised = 2;
+}

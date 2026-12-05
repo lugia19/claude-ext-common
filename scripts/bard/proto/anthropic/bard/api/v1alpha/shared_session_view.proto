@@ -1,0 +1,8 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+message SharedSessionView {
+  optional string sharer_display_name = 1;
+  bool oldest_rows_left_out = 2;
+}

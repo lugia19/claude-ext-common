@@ -18,20 +18,3 @@ message ConversationMember {
   anthropic.bard.api.v1alpha.ConversationMember.Role role = 3;
   google.protobuf.Timestamp added_at = 4;
 }
-
-message AddMember {
-  string account_uuid = 1;
-}
-
-message RemoveMember {
-  string account_uuid = 1;
-}
-
-message LeaveConversation {
-}
-
-message SendMessageAsMember {
-  string message_id = 1;
-  string assistant_message_id = 2;
-  string text = 3;
-}

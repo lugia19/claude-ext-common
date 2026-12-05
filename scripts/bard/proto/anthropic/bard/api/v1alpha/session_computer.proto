@@ -1,0 +1,42 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+message AskSessionComputer {
+  oneof question {
+    anthropic.bard.api.v1alpha.AskWorkspaceDiff workspace_diff = 1;
+  }
+}
+
+message AskWorkspaceDiff {
+}
+
+message SessionComputerUnanswered {
+  enum Reason {
+    REASON_UNSPECIFIED = 0;
+    REASON_FAILED = 1;
+    REASON_NOTHING_TO_SHOW = 2;
+    REASON_STILL_COMPUTING = 3;
+  }
+  anthropic.bard.api.v1alpha.SessionComputerUnanswered.Reason reason = 1;
+}
+
+message SessionComputerUse {
+  enum State {
+    STATE_UNSPECIFIED = 0;
+    STATE_REQUESTED = 1;
+    STATE_CONNECTED = 2;
+    STATE_MAY_RECONNECT = 3;
+    STATE_REFUSED = 4;
+  }
+  anthropic.bard.api.v1alpha.SessionComputerUse.State state = 1;
+  string environment_id = 2;
+  string request_key = 3;
+  bool can_end = 4;
+  string refuse_code = 5;
+}
+
+message EndSessionComputerUse {
+  string request_key = 1;
+  bool only_if_requested = 2;
+}

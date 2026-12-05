@@ -20,6 +20,11 @@ enum ItemListCardStyle {
   ITEM_LIST_CARD_STYLE_ILLUSTRATED = 1;
 }
 
+enum ItemListCardItemRole {
+  ITEM_LIST_CARD_ITEM_ROLE_UNSPECIFIED = 0;
+  ITEM_LIST_CARD_ITEM_ROLE_NOTICE = 1;
+}
+
 enum ItemListCardIllustrationKind {
   ITEM_LIST_CARD_ILLUSTRATION_KIND_UNSPECIFIED = 0;
   ITEM_LIST_CARD_ILLUSTRATION_KIND_DOCUMENT = 1;
@@ -110,6 +115,7 @@ message ChartSeries {
   string name = 1;
   repeated anthropic.bard.api.v1alpha.ChartValue values = 2;
   repeated anthropic.bard.api.v1alpha.ChartPoint points = 3;
+  string color = 4;
 }
 
 message ChartValue {
@@ -150,4 +156,24 @@ message NextStepScheduleOffer {
   anthropic.bard.api.v1alpha.NextStepScheduleDay day_of_week = 2;
   optional int32 hour = 3;
   optional int32 minute = 4;
+}
+
+message DashboardCardDisplay {
+  string kind = 1;
+  repeated anthropic.bard.api.v1alpha.DashboardCardFilter filters = 2;
+  string summary = 3;
+}
+
+message DashboardCardFilter {
+  string key = 1;
+  oneof value {
+    string text = 2;
+    bool flag = 3;
+    double number = 4;
+    anthropic.bard.api.v1alpha.DashboardCardFilterTexts texts = 5;
+  }
+}
+
+message DashboardCardFilterTexts {
+  repeated string values = 1;
 }

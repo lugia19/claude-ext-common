@@ -55,12 +55,20 @@ enum PresentationKind {
   PRESENTATION_KIND_RESENT = 3;
 }
 
+enum PublishedPageBadge {
+  PUBLISHED_PAGE_BADGE_UNSPECIFIED = 0;
+  PUBLISHED_PAGE_BADGE_BETA = 1;
+  PUBLISHED_PAGE_BADGE_STAFF_ONLY = 2;
+}
+
 message MultiFileDisplay {
   repeated anthropic.bard.api.v1alpha.FileDisplay files = 1;
 }
 
 message FileDisplay {
   message InlineSnapshot {
+    optional int32 start_line = 1;
+    optional string file_path = 2;
   }
   string file_id = 1;
   string artifact_version_uuid = 2;
@@ -74,15 +82,22 @@ message FileDisplay {
   optional bool owned_by_account = 23;
   string sandbox_path = 9;
   string download_url = 10;
+  string thumbnail_url = 36;
+  int32 thumbnail_width = 37;
+  int32 thumbnail_height = 38;
   string attachment_id = 11;
   anthropic.bard.api.v1alpha.DeliveryRole delivery_role = 12;
   string session_path = 24;
+  string written_file_id = 31;
   string workspace_path = 15;
+  string project_document_uuid = 40;
+  string project_document_path = 41;
   bool artifact_publishable = 16;
   anthropic.bard.api.v1alpha.CustomizationKind customization_kind = 17;
   anthropic.bard.api.v1alpha.PresentationKind presentation_kind = 18;
   anthropic.bard.api.v1alpha.SandboxFileAvailability sandbox_availability = 26;
   string availability_text = 27;
+  optional string shared_artifact_identifier = 32;
   anthropic.bard.api.v1alpha.FileDisplay.InlineSnapshot inline_snapshot = 13;
   optional bool pinned = 19;
   anthropic.bard.api.v1alpha.SkillSummary skill_summary = 20;
@@ -101,4 +116,19 @@ message PublishedPageLook {
   string type_title = 1;
   anthropic.bard.api.v1alpha.BuiltinIconType icon = 2;
   anthropic.bard.api.v1alpha.IconTint tint = 3;
+  bool plays_in_card = 4;
+  anthropic.bard.api.v1alpha.PublishedPageBadge badge = 5;
+}
+
+message SessionImageRef {
+  int64 event_sequence = 1;
+  int32 block_index = 2;
+  optional int32 item_index = 3;
+  anthropic.bard.api.v1alpha.PictureShape shape = 4;
+}
+
+message PictureShape {
+  int32 width = 1;
+  int32 height = 2;
+  string media_type = 3;
 }

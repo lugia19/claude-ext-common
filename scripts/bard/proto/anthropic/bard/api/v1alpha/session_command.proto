@@ -1,0 +1,12 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+message SessionCommandList {
+  repeated anthropic.bard.api.v1alpha.SessionCommand commands = 1;
+}
+
+message SessionCommand {
+  string name = 1;
+  optional string description = 2;
+}

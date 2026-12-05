@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+import "anthropic/bard/api/v1alpha/conversation.proto";
+import "google/protobuf/timestamp.proto";
+
+message ConversationExcerpt {
+  anthropic.bard.api.v1alpha.Conversation conversation = 1;
+  repeated anthropic.bard.api.v1alpha.ConversationExcerptMessage messages = 2;
+  bool own_words_only = 3;
+  int32 own_messages_left_out = 4;
+  bool after_tool_use = 5;
+}
+
+message ConversationExcerptMessage {
+  string message_id = 1;
+  anthropic.bard.api.v1alpha.Role role = 2;
+  google.protobuf.Timestamp created_at = 3;
+  string text = 4;
+  bool text_truncated = 5;
+  optional anthropic.bard.api.v1alpha.InputMode input_mode = 6;
+}

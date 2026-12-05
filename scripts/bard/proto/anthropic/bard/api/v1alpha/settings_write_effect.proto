@@ -1,0 +1,8 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+enum SettingsWriteEffect {
+  SETTINGS_WRITE_EFFECT_UNSPECIFIED = 0;
+  SETTINGS_WRITE_EFFECT_TOOL_SWITCHES_IGNORED = 1;
+}

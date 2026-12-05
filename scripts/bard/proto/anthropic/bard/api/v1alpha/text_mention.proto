@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+message TextMention {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KIND_CONNECTOR = 1;
+    KIND_PLUGIN = 2;
+    KIND_FILE = 3;
+  }
+  int32 start_index = 1;
+  int32 end_index = 2;
+  string name = 3;
+  anthropic.bard.api.v1alpha.TextMention.Kind kind = 4;
+}

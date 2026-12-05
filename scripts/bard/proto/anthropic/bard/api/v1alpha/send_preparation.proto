@@ -3,11 +3,24 @@ syntax = "proto3";
 package anthropic.bard.api.v1alpha;
 
 import "anthropic/bard/api/v1alpha/conversation.proto";
+import "anthropic/bard/api/v1alpha/workspace_panel_display.proto";
+
+enum SendTimeNote {
+  SEND_TIME_NOTE_UNSPECIFIED = 0;
+  SEND_TIME_NOTE_ZONE_AND_TIME = 1;
+  SEND_TIME_NOTE_DATE = 2;
+}
 
 enum SendIdentitySlot {
   SEND_IDENTITY_SLOT_UNSPECIFIED = 0;
   SEND_IDENTITY_SLOT_MUTATION_SESSION = 1;
   SEND_IDENTITY_SLOT_MUTATION_VERSION = 2;
+}
+
+enum SendThinkingDisplay {
+  SEND_THINKING_DISPLAY_UNSPECIFIED = 0;
+  SEND_THINKING_DISPLAY_SUMMARIZED = 1;
+  SEND_THINKING_DISPLAY_HIGHLIGHTS = 2;
 }
 
 message PrepareSendRequest {
@@ -16,6 +29,21 @@ message PrepareSendRequest {
   optional string assistant_message_id = 3;
   anthropic.bard.api.v1alpha.InputMode input_mode = 4;
   optional string mutation_session_id = 5;
+  anthropic.bard.api.v1alpha.CardToPrepare card = 6;
+  string timezone = 7;
+  optional bool draws_map_from_place_ids = 8;
+}
+
+message CardToPrepare {
+  string elicitation_id = 1;
+  string ask_nonce = 2;
+  int64 mutation_version = 3;
+  repeated string decisions = 4;
+}
+
+message PreparedCardAnswer {
+  string decision = 1;
+  anthropic.bard.api.v1alpha.WorkspaceDeviceSignatureAsk.Item item = 2;
 }
 
 message PrepareSendResponse {
@@ -23,6 +51,14 @@ message PrepareSendResponse {
   string model_fallback_event_id = 2;
   string thinking_event_id = 3;
   repeated anthropic.bard.api.v1alpha.SendIdentityField identity_fields = 4;
+  string workspace_session_id = 5;
+  string bound_device_id = 6;
+  anthropic.bard.api.v1alpha.SendThinkingForm thinking_form = 7;
+  string first_message_reminder = 10;
+  repeated string added_hidden_context = 11;
+  repeated anthropic.bard.api.v1alpha.PreparedCardAnswer card_answers = 12;
+  anthropic.bard.api.v1alpha.SendTimeNote time_note = 13;
+  anthropic.bard.api.v1alpha.PreparedHiddenLines hidden_lines = 14;
 }
 
 message SendIdentityField {
@@ -31,9 +67,25 @@ message SendIdentityField {
     string value = 2;
     anthropic.bard.api.v1alpha.SendIdentitySlot slot = 3;
     anthropic.bard.api.v1alpha.SendIdentityObject object = 4;
+    int32 number = 5;
+    anthropic.bard.api.v1alpha.SendIdentityList list = 6;
   }
+}
+
+message SendIdentityList {
+  repeated string values = 1;
 }
 
 message SendIdentityObject {
   repeated anthropic.bard.api.v1alpha.SendIdentityField fields = 1;
+}
+
+message SendThinkingForm {
+  optional int32 max_thinking_tokens = 1;
+  anthropic.bard.api.v1alpha.SendThinkingDisplay display = 2;
+}
+
+message PreparedHiddenLines {
+  string event_id = 1;
+  repeated anthropic.bard.api.v1alpha.SendIdentityField fields = 2;
 }

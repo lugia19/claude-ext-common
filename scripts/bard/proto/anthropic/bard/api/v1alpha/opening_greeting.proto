@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+message ShownGreeting {
+  message Line {
+    string key = 1;
+  }
+  repeated anthropic.bard.api.v1alpha.ShownGreeting.Line lines = 1;
+  string locale = 2;
+}
+
+message OpeningGreeting {
+  message Line {
+    string key = 1;
+    string text = 2;
+  }
+  repeated anthropic.bard.api.v1alpha.OpeningGreeting.Line lines = 1;
+}

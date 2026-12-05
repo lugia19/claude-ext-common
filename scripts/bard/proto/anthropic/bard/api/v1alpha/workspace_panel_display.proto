@@ -32,19 +32,39 @@ enum ConversationUserAction {
   CONVERSATION_USER_ACTION_SHARE_ARTIFACT = 25;
   CONVERSATION_USER_ACTION_ARCHIVE_CONVERSATION = 26;
   CONVERSATION_USER_ACTION_OPEN_FILE_BY_SANDBOX_PATH = 27;
-  CONVERSATION_USER_ACTION_ADD_MEMBER = 28;
-  CONVERSATION_USER_ACTION_REMOVE_MEMBER = 29;
-  CONVERSATION_USER_ACTION_LEAVE_CONVERSATION = 30;
   CONVERSATION_USER_ACTION_SET_CONNECTORS = 31;
   CONVERSATION_USER_ACTION_RESPOND_TO_ELICITATION = 32;
   CONVERSATION_USER_ACTION_RETRY_FROM_EARLIER_TURN = 33;
   CONVERSATION_USER_ACTION_MESSAGE_FEEDBACK_COMMENT = 34;
+  CONVERSATION_USER_ACTION_SET_CHAT_ONLY_CONNECTORS = 35;
+  CONVERSATION_USER_ACTION_SAVE_SKILL = 36;
+  CONVERSATION_USER_ACTION_SEARCH_MESSAGES = 41;
+  CONVERSATION_USER_ACTION_SEND_INPUT_TIMELINE = 42;
+  CONVERSATION_USER_ACTION_SEND_SHOWN_OUTPUT = 44;
+  CONVERSATION_USER_ACTION_SET_SPEND_TAGS = 46;
 }
 
 enum ModelCatalogSurface {
   MODEL_CATALOG_SURFACE_UNSPECIFIED = 0;
   MODEL_CATALOG_SURFACE_COWORK = 1;
   MODEL_CATALOG_SURFACE_CODE = 2;
+}
+
+enum SessionUsageLimitWarningKind {
+  SESSION_USAGE_LIMIT_WARNING_KIND_UNSPECIFIED = 0;
+  SESSION_USAGE_LIMIT_WARNING_KIND_APPROACHING = 1;
+  SESSION_USAGE_LIMIT_WARNING_KIND_USING_USAGE_CREDITS = 2;
+  SESSION_USAGE_LIMIT_WARNING_KIND_REACHED = 3;
+}
+
+enum SessionUsageLimitType {
+  SESSION_USAGE_LIMIT_TYPE_UNSPECIFIED = 0;
+  SESSION_USAGE_LIMIT_TYPE_FIVE_HOUR = 1;
+  SESSION_USAGE_LIMIT_TYPE_SEVEN_DAY = 2;
+  SESSION_USAGE_LIMIT_TYPE_SEVEN_DAY_OPUS = 3;
+  SESSION_USAGE_LIMIT_TYPE_SEVEN_DAY_SONNET = 4;
+  SESSION_USAGE_LIMIT_TYPE_SEVEN_DAY_OVERAGE_INCLUDED = 5;
+  SESSION_USAGE_LIMIT_TYPE_OVERAGE = 6;
 }
 
 message WorkspaceUpgradeState {
@@ -69,6 +89,8 @@ message WorkspaceUpgradeState {
   optional anthropic.bard.api.v1alpha.WorkspaceUpgradeState.BoundDevice bound_device = 5;
   anthropic.bard.api.v1alpha.PendingDeviceLink pending_device_link = 6;
   optional anthropic.bard.api.v1alpha.WorkspaceUpgradeState.BoundDevicePresence bound_device_presence = 7;
+  google.protobuf.Timestamp folder_attach_awaited_until = 8;
+  bool link_needs_person = 9;
 }
 
 message PendingDeviceLink {
@@ -86,9 +108,14 @@ message ComputerStatus {
     STATE_NO_COMPUTER_REGISTERED = 3;
   }
   message Action {
+    enum Target {
+      TARGET_UNSPECIFIED = 0;
+      TARGET_MANAGE_DEVICES = 1;
+    }
     string label = 1;
     string url = 2;
     optional string url_path = 3;
+    anthropic.bard.api.v1alpha.ComputerStatus.Action.Target target = 4;
   }
   anthropic.bard.api.v1alpha.ComputerStatus.State state = 1;
   string text = 2;
@@ -117,6 +144,10 @@ message WorkspaceOutputReference {
   optional string published_url = 13;
   optional string published_artifact_id = 14;
   string download_url = 15;
+  string document_id = 16;
+  anthropic.bard.api.v1alpha.PublishedPageLook published_look = 17;
+  optional string artifact_version_uuid = 18;
+  string session_path = 20;
 }
 
 message SandboxFileActivity {
@@ -125,6 +156,22 @@ message SandboxFileActivity {
 
 message WorkspaceResourceActivityList {
   repeated anthropic.bard.api.v1alpha.WorkspaceResourceActivity entries = 1;
+  repeated anthropic.bard.api.v1alpha.WorkspaceUsedItem used = 2;
+}
+
+message WorkspaceUsedItem {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KIND_CONNECTOR = 1;
+    KIND_BROWSER = 2;
+    KIND_SEARCH = 3;
+    KIND_SITE = 4;
+    KIND_MEMORY = 5;
+    KIND_SKILL = 6;
+  }
+  anthropic.bard.api.v1alpha.WorkspaceUsedItem.Kind kind = 1;
+  string name = 2;
+  anthropic.bard.api.v1alpha.MemoryOpKind memory_op = 3;
 }
 
 message WorkspaceResourceActivity {
@@ -139,6 +186,15 @@ message WorkspaceResourceActivity {
     OPERATION_BROWSER = 7;
     OPERATION_SKILL = 8;
   }
+  enum CallEffect {
+    CALL_EFFECT_UNSPECIFIED = 0;
+    CALL_EFFECT_STARTS_NO_WORK = 1;
+    CALL_EFFECT_RUNS_CODE = 2;
+  }
+  message Memory {
+    string path = 1;
+    string name = 2;
+  }
   string tool_use_id = 1;
   anthropic.bard.api.v1alpha.WorkspaceResourceActivity.Operation operation = 2;
   string display_name = 3;
@@ -152,6 +208,10 @@ message WorkspaceResourceActivity {
   anthropic.bard.api.v1alpha.WorkspaceBrowserState.Engine browser_engine = 11;
   string content_block_id = 12;
   anthropic.bard.api.v1alpha.MemoryOpKind memory_op = 14;
+  repeated anthropic.bard.api.v1alpha.WorkspaceResourceActivity.Memory memories = 15;
+  optional string browser_page_host = 16;
+  bool computer_use = 17;
+  anthropic.bard.api.v1alpha.WorkspaceResourceActivity.CallEffect call_effect = 18;
 }
 
 message WorkspaceBrowserState {
@@ -165,6 +225,7 @@ message WorkspaceBrowserState {
     ENGINE_CONTAINER = 1;
     ENGINE_PREVIEW_PANE = 2;
     ENGINE_CLAUDE_IN_CHROME = 3;
+    ENGINE_HORIZON = 4;
   }
   message PreviewPaneState {
     enum State {
@@ -185,9 +246,32 @@ message WorkspaceBrowserState {
     int64 granted_at_seq = 4;
     int32 viewer_count = 5;
   }
+  message HorizonState {
+    enum State {
+      STATE_UNSPECIFIED = 0;
+      STATE_STARTING = 1;
+      STATE_RUNNING = 2;
+      STATE_STOPPED = 3;
+      STATE_ENDED = 4;
+    }
+    enum Takeover {
+      TAKEOVER_UNSPECIFIED = 0;
+      TAKEOVER_UNAVAILABLE = 1;
+      TAKEOVER_AVAILABLE = 2;
+      TAKEOVER_ACTIVE = 3;
+    }
+    anthropic.bard.api.v1alpha.WorkspaceBrowserState.HorizonState.State state = 1;
+    string browser_id = 2;
+    string window = 3;
+    anthropic.bard.api.v1alpha.WorkspaceBrowserState.HorizonState.Takeover takeover = 4;
+    repeated string signed_in_sites = 5;
+    bool used = 6;
+    bool used_by_sub_agents = 7;
+  }
   anthropic.bard.api.v1alpha.WorkspaceBrowserState.State state = 1;
   repeated anthropic.bard.api.v1alpha.WorkspaceBrowserState.Engine engines = 2;
   anthropic.bard.api.v1alpha.WorkspaceBrowserState.PreviewPaneState preview_pane = 3;
+  anthropic.bard.api.v1alpha.WorkspaceBrowserState.HorizonState horizon = 4;
 }
 
 message WorkspaceUnsupportedActions {
@@ -199,6 +283,7 @@ message WorkspaceDeviceSignatureAsk {
     string event_uuid = 1;
     string event_type = 2;
     bytes body_sha256 = 3;
+    bytes body_sha384 = 4;
   }
   message FileCopyItem {
     string file_id = 1;
@@ -220,4 +305,16 @@ message WorkspaceModelCatalog {
   anthropic.bard.api.v1alpha.ModelCatalogSurface surface = 1;
   optional string claude_code_version = 2;
   optional string update_note = 3;
+}
+
+message SessionUltracode {
+  bool on = 1;
+  optional string effort_level_token = 2;
+  string claude_code_version = 3;
+}
+
+message SessionUsageLimitWarning {
+  anthropic.bard.api.v1alpha.SessionUsageLimitWarningKind kind = 1;
+  optional google.protobuf.Timestamp resets_at = 2;
+  anthropic.bard.api.v1alpha.SessionUsageLimitType limit_type = 3;
 }

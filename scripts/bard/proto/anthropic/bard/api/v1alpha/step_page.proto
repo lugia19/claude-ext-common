@@ -1,0 +1,166 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+import "anthropic/bard/api/v1alpha/claude_code_display.proto";
+
+message StepPage {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KIND_FILE_READ = 1;
+    KIND_FILE_EDIT = 2;
+    KIND_FILE_WRITE = 3;
+    KIND_NOTEBOOK_EDIT = 4;
+    KIND_COMMAND = 5;
+    KIND_GIT_COMMAND = 6;
+    KIND_TERMINAL = 7;
+    KIND_WATCH_COMMAND = 8;
+    KIND_WATCH_ADDRESS = 9;
+    KIND_SEARCH = 10;
+    KIND_WEB_SEARCH = 11;
+    KIND_WEB_FETCH = 12;
+    KIND_TODOS = 13;
+    KIND_AGENT = 14;
+    KIND_SESSION_START = 15;
+    KIND_PLAN = 16;
+    KIND_QUESTIONS = 17;
+    KIND_MESSAGE = 18;
+    KIND_DRAFT = 19;
+    KIND_NOTIFICATION = 20;
+    KIND_FIND_FILES = 21;
+    KIND_SESSION_MESSAGE = 22;
+    KIND_ENTER_PLAN_MODE = 23;
+  }
+  enum State {
+    STATE_UNSPECIFIED = 0;
+    STATE_RUNNING = 1;
+    STATE_DONE = 2;
+    STATE_FAILED = 3;
+    STATE_BLOCKED = 4;
+  }
+  enum Delivery {
+    DELIVERY_UNSPECIFIED = 0;
+    DELIVERY_DELIVERED = 1;
+    DELIVERY_NOT_DELIVERED = 2;
+  }
+  message Field {
+    string key = 1;
+    string value = 2;
+    bool is_code = 3;
+    string label = 5;
+    optional string whole = 4;
+  }
+  message Question {
+    string header = 1;
+    string question = 2;
+  }
+  anthropic.bard.api.v1alpha.StepPage.Kind kind = 1;
+  anthropic.bard.api.v1alpha.StepPage.State state = 2;
+  string tool_name = 50;
+  string row_title = 51;
+  string row_detail = 52;
+  bool row_title_wraps = 53;
+  string heading = 54;
+  optional string heading_detail = 55;
+  bool heading_wraps = 56;
+  string list_title = 57;
+  string badge = 8;
+  string server_name = 9;
+  string run_id = 11;
+  anthropic.bard.api.v1alpha.LineCounts line_counts = 58;
+  string description = 14;
+  string input = 15;
+  repeated anthropic.bard.api.v1alpha.StepPage.Field fields = 16;
+  string prose = 17;
+  repeated anthropic.bard.api.v1alpha.StepPage.Question questions = 18;
+  anthropic.bard.api.v1alpha.StepPage.Delivery delivery = 20;
+  string delivery_failure = 21;
+  bool went_to_background = 22;
+  bool is_cut = 23;
+  optional string exact_file_path = 24;
+  bool names_git_step = 25;
+  bool replaces_file = 26;
+  string report_caution = 29;
+  string steps_task_id = 31;
+  string title = 66;
+  string path_text = 67;
+  string folder = 68;
+  string code_language = 69;
+  bool is_markdown = 70;
+  string state_text = 71;
+  string input_title = 72;
+  string prose_title = 73;
+  string output_title = 74;
+  string error_title = 75;
+  string steps_title = 76;
+  string earlier_steps_note = 77;
+  string output_note = 78;
+  string cut_note = 84;
+  string running_title = 85;
+  string running_text = 86;
+  string held_note = 79;
+  string totals_text = 80;
+  string totals_spoken = 81;
+  string indented_input = 82;
+  string indented_text = 83;
+  oneof output {
+    string text = 100;
+    anthropic.bard.api.v1alpha.FileDiff diff = 101;
+    anthropic.bard.api.v1alpha.StepFileLines file = 102;
+    anthropic.bard.api.v1alpha.TodoList todos = 103;
+    anthropic.bard.api.v1alpha.StepAnswers answers = 104;
+    anthropic.bard.api.v1alpha.StepAgentList agent_list = 105;
+  }
+}
+
+message TaskLaunchSteps {
+  message Step {
+    string tool_use_id = 1;
+    anthropic.bard.api.v1alpha.StepPage page = 2;
+    optional string whole_step_cursor = 3;
+  }
+  repeated anthropic.bard.api.v1alpha.TaskLaunchSteps.Step steps = 1;
+}
+
+message LineCounts {
+  string added = 1;
+  string removed = 2;
+  string spoken = 3;
+}
+
+message StepFileLines {
+  string content = 1;
+  int32 start_line = 2;
+  bool reader_stopped = 3;
+}
+
+message StepAnswers {
+  message Answer {
+    string question = 1;
+    string reply = 4;
+  }
+  repeated anthropic.bard.api.v1alpha.StepAnswers.Answer answers = 1;
+}
+
+message StepAgentList {
+  message Row {
+    enum Tone {
+      TONE_UNSPECIFIED = 0;
+      TONE_WARNING = 1;
+      TONE_DANGER = 2;
+    }
+    string name = 1;
+    bool is_unnamed = 2;
+    string kind_text = 3;
+    string status_text = 4;
+    anthropic.bard.api.v1alpha.StepAgentList.Row.Tone tone = 5;
+  }
+  message Section {
+    string title = 1;
+    string count_text = 2;
+    repeated anthropic.bard.api.v1alpha.StepAgentList.Row rows = 3;
+    string more_text = 4;
+  }
+  repeated anthropic.bard.api.v1alpha.StepAgentList.Section sections = 1;
+  repeated string notes = 2;
+}

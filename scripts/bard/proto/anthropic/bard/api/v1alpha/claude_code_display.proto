@@ -13,6 +13,12 @@ enum TodoStatus {
   TODO_STATUS_COMPLETED = 3;
 }
 
+enum CodeReviewCard {
+  CODE_REVIEW_CARD_UNSPECIFIED = 0;
+  CODE_REVIEW_CARD_NEWEST = 1;
+  CODE_REVIEW_CARD_OLDER = 2;
+}
+
 enum CodeReviewLevel {
   CODE_REVIEW_LEVEL_UNSPECIFIED = 0;
   CODE_REVIEW_LEVEL_LOW = 1;
@@ -33,6 +39,13 @@ enum CodeReviewOutcome {
   CODE_REVIEW_OUTCOME_FIXED = 1;
   CODE_REVIEW_OUTCOME_SKIPPED = 2;
   CODE_REVIEW_OUTCOME_NO_CHANGE_NEEDED = 3;
+}
+
+enum CodeReviewSeverity {
+  CODE_REVIEW_SEVERITY_UNSPECIFIED = 0;
+  CODE_REVIEW_SEVERITY_IMPORTANT = 1;
+  CODE_REVIEW_SEVERITY_PRE_EXISTING = 2;
+  CODE_REVIEW_SEVERITY_NIT = 3;
 }
 
 enum AgentResolveStatus {
@@ -78,12 +91,24 @@ enum PluginSuggestionTrigger {
   PLUGIN_SUGGESTION_TRIGGER_PROACTIVE = 2;
 }
 
+enum McpTaskPhase {
+  MCP_TASK_PHASE_UNSPECIFIED = 0;
+  MCP_TASK_PHASE_QUEUED = 1;
+  MCP_TASK_PHASE_STARTING = 2;
+}
+
 enum BackgroundTaskAgentState {
   BACKGROUND_TASK_AGENT_STATE_UNSPECIFIED = 0;
   BACKGROUND_TASK_AGENT_STATE_PENDING = 1;
   BACKGROUND_TASK_AGENT_STATE_RUNNING = 2;
   BACKGROUND_TASK_AGENT_STATE_DONE = 3;
   BACKGROUND_TASK_AGENT_STATE_ERROR = 4;
+}
+
+enum BackgroundTaskAgentStopCause {
+  BACKGROUND_TASK_AGENT_STOP_CAUSE_UNSPECIFIED = 0;
+  BACKGROUND_TASK_AGENT_STOP_CAUSE_SKIPPED = 1;
+  BACKGROUND_TASK_AGENT_STOP_CAUSE_RUN_ENDED = 2;
 }
 
 enum BackgroundTaskType {
@@ -93,6 +118,14 @@ enum BackgroundTaskType {
   BACKGROUND_TASK_TYPE_REMOTE_AGENT = 3;
   BACKGROUND_TASK_TYPE_IN_PROCESS_TEAMMATE = 4;
   BACKGROUND_TASK_TYPE_LOCAL_WORKFLOW = 5;
+  BACKGROUND_TASK_TYPE_MCP_TASK = 6;
+}
+
+enum BackgroundTaskState {
+  BACKGROUND_TASK_STATE_UNSPECIFIED = 0;
+  BACKGROUND_TASK_STATE_WAITING = 1;
+  BACKGROUND_TASK_STATE_ENDED = 2;
+  BACKGROUND_TASK_STATE_GIVEN_UP = 3;
 }
 
 enum ToolRowKind {
@@ -112,6 +145,16 @@ enum ToolRowKind {
   TOOL_ROW_KIND_QUESTION = 13;
   TOOL_ROW_KIND_SCHEDULED_TASK = 14;
   TOOL_ROW_KIND_BROWSER = 16;
+  TOOL_ROW_KIND_FILE_SHARE = 17;
+  TOOL_ROW_KIND_DOCUMENT_WRITE = 18;
+  TOOL_ROW_KIND_DOCUMENT_EDIT = 19;
+  TOOL_ROW_KIND_DOCUMENT_READ = 20;
+  TOOL_ROW_KIND_PUBLISHED_PAGE = 21;
+  TOOL_ROW_KIND_PREPARATION = 22;
+  TOOL_ROW_KIND_COMPUTER_SHELL = 23;
+  TOOL_ROW_KIND_COMPUTER_SCREEN = 24;
+  TOOL_ROW_KIND_BUILT_IN_BROWSER = 25;
+  TOOL_ROW_KIND_PASSWORD_MANAGER = 26;
 }
 
 enum ToolRowFileLocation {
@@ -145,12 +188,21 @@ message FileDiff {
     OPERATION_WRITE = 1;
     OPERATION_EDIT = 2;
   }
+  enum Held {
+    HELD_UNSPECIFIED = 0;
+    HELD_FOR_REVIEW = 1;
+    HELD_FOR_CARD = 2;
+    HELD_IN_CLOUD = 3;
+    HELD_OTHER = 4;
+  }
   string file_path = 1;
   repeated anthropic.bard.api.v1alpha.DiffHunk hunks = 2;
   anthropic.bard.api.v1alpha.FileDiff.Operation operation = 3;
   anthropic.bard.api.v1alpha.FileDisplay file = 4;
   optional int32 added_lines = 5;
   optional int32 removed_lines = 6;
+  optional string language = 7;
+  anthropic.bard.api.v1alpha.FileDiff.Held held = 8;
 }
 
 message DiffHunk {
@@ -178,16 +230,24 @@ message TodoList {
   string active_form = 3;
   repeated anthropic.bard.api.v1alpha.TodoItem items = 4;
   string summary = 6;
+  bool inactive = 7;
+  repeated anthropic.bard.api.v1alpha.TodoItem removed_items = 8;
 }
 
 message TodoItem {
   string content = 1;
   anthropic.bard.api.v1alpha.TodoStatus status = 2;
+  string id = 3;
+  string description = 4;
+  repeated anthropic.bard.api.v1alpha.TodoItemChange changes = 5;
+  repeated string tool_use_ids = 6;
 }
 
 message CodeReviewFindings {
   anthropic.bard.api.v1alpha.CodeReviewLevel level = 1;
   repeated anthropic.bard.api.v1alpha.CodeReviewFinding findings = 2;
+  anthropic.bard.api.v1alpha.CodeReviewCard card = 5;
+  string subtitle = 6;
 }
 
 message CodeReviewFinding {
@@ -199,6 +259,10 @@ message CodeReviewFinding {
   string category = 6;
   anthropic.bard.api.v1alpha.CodeReviewVerdict verdict = 7;
   anthropic.bard.api.v1alpha.CodeReviewOutcome outcome = 8;
+  anthropic.bard.api.v1alpha.CodeReviewSeverity severity = 9;
+  string status_text = 10;
+  repeated string page_words = 11;
+  string file_label = 12;
 }
 
 message AgentProgress {
@@ -211,6 +275,9 @@ message AgentProgress {
   string progress_summary = 7;
   anthropic.bard.api.v1alpha.AgentResolveStatus resolve_status = 8;
   string task_id = 9;
+  string prompt = 10;
+  bool prompt_truncated = 11;
+  int32 report_caution_end_index = 12;
 }
 
 message SkillProposalsDisplay {
@@ -224,6 +291,7 @@ message SkillProposal {
   string description = 4;
   string body = 5;
   repeated string evidence = 6;
+  repeated string known_text_hashes = 7;
 }
 
 message SkillSuggestionsDisplay {
@@ -272,6 +340,92 @@ message BackgroundTask {
   bool is_backgrounded = 9;
   string content_block_id = 10;
   repeated anthropic.bard.api.v1alpha.BackgroundTaskAgent agents = 11;
+  string tool_use_id = 12;
+  google.protobuf.Timestamp started_at = 13;
+  int32 agent_count = 14;
+  string workflow_name = 15;
+  repeated anthropic.bard.api.v1alpha.BackgroundTaskPhase phases = 16;
+  bool can_stop = 17;
+  bool stop_requested = 18;
+  google.protobuf.Timestamp usage_limit_resets_at = 19;
+  anthropic.bard.api.v1alpha.McpTaskProgress mcp_task_progress = 20;
+  anthropic.bard.api.v1alpha.BackgroundTaskState state = 24;
+  bool can_message = 30;
+  bool paused = 23;
+  anthropic.bard.api.v1alpha.BackgroundTaskWords words = 25;
+}
+
+message BackgroundTaskWords {
+  message Line {
+    string before = 1;
+    string object = 2;
+    string after = 3;
+  }
+  string kind = 1;
+  string status = 2;
+  anthropic.bard.api.v1alpha.BackgroundTaskWords.Line tokens = 3;
+  anthropic.bard.api.v1alpha.BackgroundTaskWords.Line tool_uses = 4;
+  anthropic.bard.api.v1alpha.BackgroundTaskWords.Line agents = 5;
+  string failed_agents = 6;
+  string run_time = 7;
+  string untitled = 8;
+  anthropic.bard.api.v1alpha.BackgroundTaskWords.Line stopped_row = 9;
+  anthropic.bard.api.v1alpha.WorkflowWords workflow = 10;
+  anthropic.bard.api.v1alpha.BackgroundTaskWords.Line ended_announcement = 11;
+  string paused = 12;
+  string totals_text = 13;
+  string totals_spoken = 14;
+}
+
+message WorkflowWords {
+  message Part {
+    string text = 1;
+    bool is_failure = 2;
+  }
+  message Phase {
+    optional int32 index = 1;
+    string title = 2;
+    string done = 3;
+    repeated anthropic.bard.api.v1alpha.WorkflowWords.Part counts = 4;
+    string failed = 5;
+    string more_failed = 6;
+    string tiles_spoken = 7;
+    string no_agents = 8;
+  }
+  message CardSentence {
+    string before_name = 1;
+    string after_name = 2;
+    string unnamed = 3;
+  }
+  repeated anthropic.bard.api.v1alpha.WorkflowWords.Phase phases = 1;
+  repeated anthropic.bard.api.v1alpha.WorkflowWords.Part counts = 2;
+  anthropic.bard.api.v1alpha.BackgroundTaskWords.Line listed_agents = 3;
+  string unfinished = 4;
+  string no_agents = 5;
+  string unlisted = 6;
+  string up_next = 7;
+  string current = 8;
+  string current_spoken = 9;
+  string starting = 10;
+  anthropic.bard.api.v1alpha.WorkflowWords.CardSentence overview_card = 11;
+  anthropic.bard.api.v1alpha.WorkflowWords.CardSentence plain_card = 12;
+  string usage_limit_wait = 13;
+  anthropic.bard.api.v1alpha.BackgroundTaskWords.Line usage_limit_announcement = 14;
+  string failed_note = 15;
+  string stop_title = 16;
+  string stop_message = 17;
+}
+
+message McpTaskProgress {
+  optional double progress = 1;
+  optional double total = 2;
+  anthropic.bard.api.v1alpha.McpTaskPhase phase = 3;
+  google.protobuf.Duration quiet_for = 4;
+}
+
+message BackgroundTaskPhase {
+  int32 index = 1;
+  string title = 2;
 }
 
 message BackgroundTaskAgent {
@@ -281,6 +435,17 @@ message BackgroundTaskAgent {
   int32 tool_calls = 4;
   google.protobuf.Timestamp started_at = 5;
   google.protobuf.Duration duration = 6;
+  optional int32 phase_index = 7;
+  int64 tokens = 8;
+  google.protobuf.Timestamp last_progress_at = 9;
+  anthropic.bard.api.v1alpha.BackgroundTaskAgentStopCause stop_cause = 10;
+  string failure_reason = 11;
+  anthropic.bard.api.v1alpha.BackgroundTaskWords.Line tokens_line = 12;
+  string duration_text = 13;
+  string shown_label = 14;
+  string label_in_phase = 15;
+  string state_text = 16;
+  string error_text = 17;
 }
 
 message CollapsedGroupMeta {
@@ -330,4 +495,10 @@ message CollapsedHint {
   optional google.protobuf.Duration elapsed = 3;
   optional int32 line_count = 4;
   string label = 5;
+}
+
+message TodoItemChange {
+  string label = 1;
+  google.protobuf.Timestamp occurred_at = 2;
+  string tool_use_id = 4;
 }

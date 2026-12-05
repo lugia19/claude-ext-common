@@ -1,0 +1,12 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+message PageMayOpen {
+  string content_block_id = 1;
+  bool author_declared_no_capabilities = 3;
+  optional string unpublished_artifact_id = 4;
+  bool unpublished_artifact_gone = 5;
+  optional string owner_checked_artifact_id = 6;
+  optional bool unpublished_artifact_known = 7;
+}

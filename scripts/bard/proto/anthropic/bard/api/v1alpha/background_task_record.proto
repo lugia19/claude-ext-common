@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+import "anthropic/bard/api/v1alpha/claude_code_display.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+
+enum BackgroundTaskOutcome {
+  BACKGROUND_TASK_OUTCOME_UNSPECIFIED = 0;
+  BACKGROUND_TASK_OUTCOME_COMPLETED = 1;
+  BACKGROUND_TASK_OUTCOME_FAILED = 2;
+  BACKGROUND_TASK_OUTCOME_STOPPED = 3;
+}
+
+message BackgroundTaskRecord {
+  string task_id = 1;
+  anthropic.bard.api.v1alpha.BackgroundTaskType task_type = 2;
+  anthropic.bard.api.v1alpha.BackgroundTaskOutcome outcome = 3;
+  google.protobuf.Timestamp started_at = 4;
+  google.protobuf.Timestamp ended_at = 5;
+  optional int32 tool_uses = 6;
+  optional int64 total_tokens = 7;
+  google.protobuf.Duration duration = 8;
+  repeated anthropic.bard.api.v1alpha.BackgroundTaskAgent agents = 9;
+  int32 agent_count = 10;
+  string workflow_name = 11;
+  repeated anthropic.bard.api.v1alpha.BackgroundTaskPhase phases = 12;
+  string description = 13;
+  optional bool waited_on = 14;
+  string tool_use_id = 15;
+  string failure_reason = 16;
+  string summary = 20;
+  string output_path = 21;
+  bool paused = 22;
+  anthropic.bard.api.v1alpha.BackgroundTaskWords words = 23;
+}

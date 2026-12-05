@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+message LoginRequestChanged {
+}
+
+message BrowserFormRequestChanged {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KIND_MADE = 1;
+    KIND_CHANGED = 2;
+  }
+  anthropic.bard.api.v1alpha.BrowserFormRequestChanged.Kind kind = 1;
+  bool from_computer = 2;
+  string request_id = 3;
+}

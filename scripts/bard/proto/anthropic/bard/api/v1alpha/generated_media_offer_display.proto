@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+enum GeneratedMediaOfferMusicStyle {
+  GENERATED_MEDIA_OFFER_MUSIC_STYLE_UNSPECIFIED = 0;
+  GENERATED_MEDIA_OFFER_MUSIC_STYLE_ACOUSTIC = 1;
+  GENERATED_MEDIA_OFFER_MUSIC_STYLE_ELECTRONIC = 2;
+}
+
+message GeneratedMediaOfferDisplay {
+  string title = 1;
+  string summary = 2;
+  int32 duration_minutes = 3;
+  int32 voice_count = 4;
+  anthropic.bard.api.v1alpha.GeneratedMediaOfferMusicStyle music_style = 5;
+  string waiting_note = 6;
+}

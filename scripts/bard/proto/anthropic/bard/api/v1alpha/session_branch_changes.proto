@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+import "anthropic/bard/api/v1alpha/claude_code_display.proto";
+
+message SessionBranchChanges {
+  enum State {
+    STATE_UNSPECIFIED = 0;
+    STATE_COMPARED = 1;
+    STATE_NOT_SERVED = 2;
+    STATE_NOT_PUSHED = 3;
+  }
+  message File {
+    enum Status {
+      STATUS_UNSPECIFIED = 0;
+      STATUS_ADDED = 1;
+      STATUS_REMOVED = 2;
+      STATUS_MODIFIED = 3;
+      STATUS_RENAMED = 4;
+      STATUS_COPIED = 5;
+    }
+    enum NoHunksReason {
+      NO_HUNKS_REASON_UNSPECIFIED = 0;
+      NO_HUNKS_REASON_RESTRICTED = 1;
+      NO_HUNKS_REASON_BINARY = 2;
+      NO_HUNKS_REASON_TOO_LARGE = 3;
+    }
+    string path = 1;
+    optional string previous_path = 2;
+    anthropic.bard.api.v1alpha.SessionBranchChanges.File.Status status = 3;
+    int32 added_lines = 4;
+    int32 removed_lines = 5;
+    repeated anthropic.bard.api.v1alpha.DiffHunk hunks = 6;
+    bool hunks_omitted = 7;
+    optional string exact_path = 8;
+    anthropic.bard.api.v1alpha.SessionBranchChanges.File.NoHunksReason no_hunks_reason = 9;
+  }
+  anthropic.bard.api.v1alpha.SessionBranchChanges.State state = 1;
+  repeated anthropic.bard.api.v1alpha.SessionBranchChanges.File files = 2;
+  int32 added_lines = 3;
+  int32 removed_lines = 4;
+  bool files_may_be_cut = 5;
+  string base_ref = 6;
+  string head_ref = 7;
+}

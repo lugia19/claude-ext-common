@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+import "anthropic/bard/api/v1alpha/content.proto";
+import "google/protobuf/timestamp.proto";
+
+message ReplySuggestions {
+  enum Tap {
+    TAP_UNSPECIFIED = 0;
+    TAP_SEND = 1;
+  }
+  string assistant_message_id = 1;
+  repeated anthropic.bard.api.v1alpha.PromptSuggestion suggestions = 2;
+  anthropic.bard.api.v1alpha.ReplySuggestions.Tap tap = 3;
+  google.protobuf.Timestamp expires_at = 4;
+}

@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+message ArtifactFiling {
+  repeated anthropic.bard.api.v1alpha.ArtifactFolderMove moves = 1;
+}
+
+message ArtifactFolderMove {
+  string artifact_id = 1;
+  optional string folder_id = 2;
+  optional string previous_folder_id = 3;
+}

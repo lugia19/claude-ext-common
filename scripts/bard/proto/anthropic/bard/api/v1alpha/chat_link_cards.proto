@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+import "anthropic/bard/api/v1alpha/content.proto";
+
+message ReadChatLinkCardsRequest {
+  repeated string urls = 1;
+  string display_language = 2;
+}
+
+message ReadChatLinkCardsResponse {
+  repeated anthropic.bard.api.v1alpha.ChatLinkCard cards = 1;
+}
+
+message ChatLinkCard {
+  string url = 1;
+  string conversation_id = 2;
+  string title = 3;
+  anthropic.bard.api.v1alpha.LinkedChat linked_chat = 4;
+}

@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+enum RefusalCardAnalyticsId {
+  REFUSAL_CARD_ANALYTICS_ID_UNSPECIFIED = 0;
+  REFUSAL_CARD_ANALYTICS_ID_APPLY_FOR_VERIFICATION = 1;
+  REFUSAL_CARD_ANALYTICS_ID_LEARN_MORE = 2;
+}
+
+enum RefusalCardActionKind {
+  REFUSAL_CARD_ACTION_KIND_UNSPECIFIED = 0;
+  REFUSAL_CARD_ACTION_KIND_EDIT_RETRY = 1;
+  REFUSAL_CARD_ACTION_KIND_RETRY_SUGGESTED = 2;
+  REFUSAL_CARD_ACTION_KIND_SEND_FEEDBACK = 3;
+  REFUSAL_CARD_ACTION_KIND_OPEN_URL = 4;
+  REFUSAL_CARD_ACTION_KIND_REQUEST_ACCESS = 5;
+}
+
+message RefusalCardAction {
+  anthropic.bard.api.v1alpha.RefusalCardActionKind kind = 1;
+  string copy = 2;
+  optional string url = 3;
+  anthropic.bard.api.v1alpha.RefusalCardAnalyticsId analytics_id = 4;
+}
+
+message RefusalCardTextRun {
+  string text = 1;
+  optional anthropic.bard.api.v1alpha.RefusalCardAction action = 2;
+}

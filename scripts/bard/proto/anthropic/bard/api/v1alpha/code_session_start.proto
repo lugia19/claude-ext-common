@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+message CodeSessionStart {
+  message Repository {
+    string host = 1;
+    string owner = 2;
+    string name = 3;
+    optional string branch = 4;
+  }
+  repeated anthropic.bard.api.v1alpha.CodeSessionStart.Repository repositories = 3;
+  oneof runs_on {
+    string environment_id = 1;
+    string self_hosted_runner_pool_id = 2;
+  }
+}

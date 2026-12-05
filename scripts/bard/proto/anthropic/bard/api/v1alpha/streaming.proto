@@ -7,7 +7,15 @@ import "anthropic/bard/api/v1alpha/context_breakdown.proto";
 import "anthropic/bard/api/v1alpha/conversation.proto";
 import "anthropic/bard/api/v1alpha/elicitation.proto";
 import "anthropic/bard/api/v1alpha/inline_comparison.proto";
+import "anthropic/bard/api/v1alpha/members_present.proto";
 import "anthropic/bard/api/v1alpha/model_change.proto";
+import "anthropic/bard/api/v1alpha/page_may_open.proto";
+import "anthropic/bard/api/v1alpha/session_branch_changes.proto";
+import "anthropic/bard/api/v1alpha/session_cards.proto";
+import "anthropic/bard/api/v1alpha/session_computer.proto";
+import "anthropic/bard/api/v1alpha/settings_write_effect.proto";
+import "anthropic/bard/api/v1alpha/side_question.proto";
+import "anthropic/bard/api/v1alpha/usage_indicator.proto";
 import "google/protobuf/timestamp.proto";
 
 enum RebaseReason {
@@ -35,6 +43,11 @@ enum MessageLimitScope {
   MESSAGE_LIMIT_SCOPE_GROUP_POOL = 4;
 }
 
+enum NoticeOptionsPresentation {
+  NOTICE_OPTIONS_PRESENTATION_UNSPECIFIED = 0;
+  NOTICE_OPTIONS_PRESENTATION_BUTTONS = 1;
+}
+
 enum MessageLimitStatus {
   MESSAGE_LIMIT_STATUS_UNSPECIFIED = 0;
   MESSAGE_LIMIT_STATUS_WITHIN_LIMIT = 1;
@@ -53,6 +66,8 @@ message Version {
 }
 
 message Heartbeat {
+  int32 other_frames_sent = 1;
+  anthropic.bard.api.v1alpha.Version newest_at_open = 2;
 }
 
 message ConversationDeleted {
@@ -76,6 +91,8 @@ message ConversationUpdate {
   repeated anthropic.bard.api.v1alpha.MutationAck mutation_acks = 20;
   bool degraded_fallback = 22;
   bool conversation_statement = 34;
+  bool browser_form_request_events = 35;
+  bool login_request_events = 36;
   optional anthropic.bard.api.v1alpha.RebaseReason rebase_reason = 27;
   optional string projection_config_key = 28;
   optional string older_history_cursor = 29;
@@ -126,10 +143,10 @@ message MessageLimit {
   optional google.protobuf.Timestamp overage_resets_at = 11;
   optional string tier_override_reason = 12;
   map<string, anthropic.bard.api.v1alpha.MessageLimitWindow> windows = 13;
-  optional string context_breakdown_json = 14;
   optional string usage_recommendations_json = 15;
   optional anthropic.bard.api.v1alpha.ContextBreakdown context_breakdown = 16;
   optional string model = 18;
+  optional anthropic.bard.api.v1alpha.UsageIndicator indicator = 20;
 }
 
 message MessageLimitWindow {
@@ -147,12 +164,51 @@ message Notice {
   optional string text = 2;
   optional anthropic.bard.api.v1alpha.NoticeCta cta = 3;
   optional bool is_dismissible = 4;
+  optional anthropic.bard.api.v1alpha.NoticeOptionsSheet options_sheet = 5;
+  optional anthropic.bard.api.v1alpha.NoticeAdminRequest admin_request = 6;
 }
 
 message NoticeCta {
   string copy = 1;
   string intent = 2;
   optional string redirect_hint = 3;
+}
+
+message NoticeAdminRequest {
+  string copy = 1;
+  string analytics_id = 6;
+  optional string success_toast = 7;
+  optional string completed_label = 8;
+  string action_id = 9;
+  map<string, anthropic.bard.api.v1alpha.NoticeAdminRequestParam> params = 10;
+  bool pending = 11;
+}
+
+message NoticeAdminRequestParam {
+  oneof value {
+    string text = 1;
+    anthropic.bard.api.v1alpha.NoticeAdminRequestParamGroup group = 2;
+  }
+}
+
+message NoticeAdminRequestParamGroup {
+  map<string, string> members = 1;
+}
+
+message NoticeOptionsSheet {
+  string entry_copy = 1;
+  optional string title = 2;
+  optional string text = 3;
+  repeated anthropic.bard.api.v1alpha.NoticeOption options = 4;
+  optional anthropic.bard.api.v1alpha.NoticeOptionsPresentation presentation = 5;
+}
+
+message NoticeOption {
+  string id = 1;
+  optional string title = 2;
+  optional string text = 3;
+  optional string detail = 4;
+  anthropic.bard.api.v1alpha.NoticeCta cta = 5;
 }
 
 message ModelFallback {
@@ -187,6 +243,9 @@ message StreamError {
   string message = 2;
   optional string display_message = 3;
   bool retryable = 4;
+  optional anthropic.bard.api.v1alpha.ConversationWayOut way_out = 13;
+  bool target_not_replaceable = 14;
+  bool is_about_conversation = 15;
   oneof details {
     anthropic.bard.api.v1alpha.RateLimitError rate_limit = 5;
     anthropic.bard.api.v1alpha.OverloadedError overloaded = 6;
@@ -211,6 +270,7 @@ message OverloadedError {
 
 message InvalidRequestError {
   optional string param = 1;
+  repeated string file_ids = 11;
   optional string code = 10;
   oneof error_detail {
     anthropic.bard.api.v1alpha.MessageLimitExceeded message_limit_exceeded = 2;
@@ -251,6 +311,7 @@ message MutationId {
 message MutationAck {
   anthropic.bard.api.v1alpha.MutationId high_water_mark = 1;
   anthropic.bard.api.v1alpha.StopGenerationEffect stop_generation_effect = 4;
+  anthropic.bard.api.v1alpha.SettingsWriteEffect settings_write_effect = 5;
   oneof outcome {
     bool applied = 2;
     anthropic.bard.api.v1alpha.MutationError error = 3;
@@ -261,6 +322,7 @@ message MutationError {
   anthropic.bard.api.v1alpha.StreamError error = 1;
   string message_id = 2;
   string action = 3;
+  string reposted_prompt_message_id = 8;
 }
 
 message MutationAccepted {
@@ -283,5 +345,27 @@ message StreamEvent {
     anthropic.bard.api.v1alpha.ComposerNoticesChanged composer_notices_changed = 13;
     anthropic.bard.api.v1alpha.MutationAccepted mutation_accepted = 14;
     anthropic.bard.api.v1alpha.ModelChange model_change = 15;
+    anthropic.bard.api.v1alpha.PageMayOpen page_may_open = 16;
+    anthropic.bard.api.v1alpha.SideQuestionAnswer side_question_answer = 18;
+    anthropic.bard.api.v1alpha.SessionComputerAnswer session_computer_answer = 20;
+    anthropic.bard.api.v1alpha.MembersTyping members_typing = 21;
+    anthropic.bard.api.v1alpha.LoginRequestChanged login_request_changed = 22;
+    anthropic.bard.api.v1alpha.BrowserFormRequestChanged browser_form_request_changed = 23;
+  }
+}
+
+message SessionComputerAnswer {
+  anthropic.bard.api.v1alpha.MutationId mutation_id = 1;
+  oneof result {
+    anthropic.bard.api.v1alpha.SessionBranchChanges workspace_diff = 2;
+    anthropic.bard.api.v1alpha.SessionComputerUnanswered unanswered = 3;
+  }
+}
+
+message SideQuestionAnswer {
+  anthropic.bard.api.v1alpha.MutationId mutation_id = 1;
+  oneof result {
+    anthropic.bard.api.v1alpha.SideQuestionAnswered answered = 2;
+    anthropic.bard.api.v1alpha.SideQuestionUnanswered unanswered = 3;
   }
 }

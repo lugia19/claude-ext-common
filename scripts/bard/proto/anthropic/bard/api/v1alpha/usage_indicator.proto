@@ -1,0 +1,47 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+import "google/protobuf/timestamp.proto";
+
+enum UsageLimitSeverity {
+  USAGE_LIMIT_SEVERITY_UNSPECIFIED = 0;
+  USAGE_LIMIT_SEVERITY_NORMAL = 1;
+  USAGE_LIMIT_SEVERITY_WARNING = 2;
+  USAGE_LIMIT_SEVERITY_CRITICAL = 3;
+}
+
+message UsageIndicator {
+  oneof state {
+    anthropic.bard.api.v1alpha.UsageIndicatorOnPlan plan = 5;
+    anthropic.bard.api.v1alpha.UsageIndicatorOffPlan credits = 3;
+    anthropic.bard.api.v1alpha.UsageIndicatorOffPlan exceeded = 4;
+  }
+}
+
+message UsageIndicatorOnPlan {
+  anthropic.bard.api.v1alpha.UsageLimit limit = 1;
+  bool show_everywhere = 2;
+}
+
+message UsageIndicatorOffPlan {
+  anthropic.bard.api.v1alpha.UsageLimit limit = 1;
+  optional bool show_everywhere = 2;
+}
+
+message UsageLimit {
+  int32 percent = 1;
+  optional google.protobuf.Timestamp resets_at = 2;
+  anthropic.bard.api.v1alpha.UsageLimitSeverity severity = 6;
+  oneof kind {
+    anthropic.bard.api.v1alpha.UsageLimitSession session = 3;
+    anthropic.bard.api.v1alpha.UsageLimitWeekly weekly = 4;
+  }
+}
+
+message UsageLimitSession {
+}
+
+message UsageLimitWeekly {
+  optional string scope_name = 1;
+}

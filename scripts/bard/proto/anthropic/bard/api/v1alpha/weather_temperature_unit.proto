@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+enum WeatherTemperatureUnit {
+  WEATHER_TEMPERATURE_UNIT_UNSPECIFIED = 0;
+  WEATHER_TEMPERATURE_UNIT_CELSIUS = 1;
+  WEATHER_TEMPERATURE_UNIT_FAHRENHEIT = 2;
+}

@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+import "anthropic/bard/api/v1alpha/conversation.proto";
+import "google/protobuf/timestamp.proto";
+
+message SearchConversationRequest {
+  string conversation_id = 1;
+  string query = 2;
+  string older_cursor = 3;
+}
+
+message SearchConversationResponse {
+  repeated anthropic.bard.api.v1alpha.MessageMatch matches = 1;
+  optional string older_cursor = 2;
+  bool incomplete = 3;
+}
+
+message MessageMatch {
+  message Highlight {
+    int32 start = 1;
+    int32 end = 2;
+  }
+  string message_id = 1;
+  anthropic.bard.api.v1alpha.Role role = 2;
+  google.protobuf.Timestamp created_at = 3;
+  string snippet = 4;
+  repeated anthropic.bard.api.v1alpha.MessageMatch.Highlight highlights = 5;
+  anthropic.bard.api.v1alpha.MatchPlace place = 6;
+  optional int32 phrase_count = 7;
+}
+
+message MatchPlace {
+  string prefix = 1;
+  string text = 2;
+  string suffix = 3;
+}

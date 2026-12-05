@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+message AskExplanations {
+  message Row {
+    int32 row_index = 1;
+    string text = 2;
+    bool is_truncated = 3;
+  }
+  string credit_before = 1;
+  string credit_name = 2;
+  string credit_after = 3;
+  string tool = 4;
+  bool tool_is_truncated = 5;
+  repeated anthropic.bard.api.v1alpha.AskExplanations.Row rows = 6;
+}

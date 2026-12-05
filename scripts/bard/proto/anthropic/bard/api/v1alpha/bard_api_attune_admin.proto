@@ -1,0 +1,101 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+message ListAttuneModelsRequest {
+}
+
+message ListAttuneModelsResponse {
+  repeated anthropic.bard.api.v1alpha.AttuneModel models = 1;
+}
+
+message UpsertAttuneModelRequest {
+  string model_id = 1;
+  optional int32 weight = 2;
+  optional bool enabled = 3;
+}
+
+message UpsertAttuneModelResponse {
+  anthropic.bard.api.v1alpha.AttuneModel model = 1;
+  repeated anthropic.bard.api.v1alpha.AttuneModel models = 2;
+}
+
+message AttuneModel {
+  string model_id = 1;
+  int32 weight = 2;
+  bool enabled = 3;
+  double share = 4;
+}
+
+message ListAttuneEvalsRequest {
+}
+
+message ListAttuneEvalsResponse {
+  repeated anthropic.bard.api.v1alpha.AttuneEval evals = 1;
+}
+
+message UpdateAttuneEvalRequest {
+  string eval_id = 1;
+  optional int32 weight = 2;
+  optional bool enabled = 3;
+  optional bool bashing_enabled = 4;
+}
+
+message UpdateAttuneEvalResponse {
+  anthropic.bard.api.v1alpha.AttuneEval eval = 1;
+  repeated anthropic.bard.api.v1alpha.AttuneEval evals = 2;
+}
+
+message AttuneEval {
+  string eval_id = 1;
+  string display_name = 2;
+  int32 weight = 3;
+  bool enabled = 4;
+  double share = 5;
+  bool bashing_enabled = 6;
+}
+
+message ListSelectableAttuneEvalsRequest {
+}
+
+message ListSelectableAttuneEvalsResponse {
+  repeated anthropic.bard.api.v1alpha.SelectableAttuneEval evals = 1;
+  repeated anthropic.bard.api.v1alpha.SelectableAttuneModel models = 2;
+}
+
+message SelectableAttuneEval {
+  string eval_id = 1;
+  string display_name = 2;
+}
+
+message SelectableAttuneModel {
+  string model_id = 1;
+}
+
+message GetAttuneScoreSummaryRequest {
+  string eval_id = 1;
+  bool bashing = 2;
+}
+
+message GetAttuneScoreSummaryResponse {
+  repeated anthropic.bard.api.v1alpha.AttuneScoreSummaryRow rows = 1;
+  repeated anthropic.bard.api.v1alpha.AttuneBashingUsage bashing_usage = 2;
+}
+
+message AttuneBashingUsage {
+  string model_id = 1;
+  int32 sessions_started = 2;
+  int32 sessions_submitted = 3;
+  int32 raters = 4;
+}
+
+message AttuneScoreSummaryRow {
+  string model_id = 1;
+  string rubric_version = 2;
+  string dimension = 3;
+  int32 sessions_scored = 4;
+  int32 sessions_counted = 5;
+  int32 raters_counted = 6;
+  optional double human_mean = 7;
+  optional double judge_mean = 8;
+}

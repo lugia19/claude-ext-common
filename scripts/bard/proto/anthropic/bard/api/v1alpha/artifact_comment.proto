@@ -1,0 +1,12 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+message ArtifactComment {
+  string artifact_id = 1;
+  optional string thread_id = 2;
+  optional string note = 3;
+  optional string location_label = 4;
+  optional string selected_text = 5;
+  optional int32 thread_count = 6;
+}

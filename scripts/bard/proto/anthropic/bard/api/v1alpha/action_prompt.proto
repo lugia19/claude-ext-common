@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+import "anthropic/bard/api/v1alpha/content.proto";
+
+enum ActionPromptStatus {
+  ACTION_PROMPT_STATUS_UNSPECIFIED = 0;
+  ACTION_PROMPT_STATUS_DONE = 1;
+  ACTION_PROMPT_STATUS_NOT_DONE = 2;
+  ACTION_PROMPT_STATUS_UNKNOWN = 3;
+}
+
+message ActionPrompt {
+  string title = 1;
+  string body = 2;
+  string notice = 3;
+  string link_label = 4;
+  string link_url = 5;
+  repeated anthropic.bard.api.v1alpha.BlockAction actions = 6;
+  anthropic.bard.api.v1alpha.ActionPromptInput input = 7;
+  string status_line = 8;
+  anthropic.bard.api.v1alpha.ActionPromptStatus status = 9;
+  string shown_id = 10;
+  string closed_id = 11;
+}
+
+message ActionPromptInput {
+  string placeholder = 1;
+}

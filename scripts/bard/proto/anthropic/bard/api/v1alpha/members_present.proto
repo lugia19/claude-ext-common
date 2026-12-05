@@ -1,0 +1,7 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+message MembersTyping {
+  repeated string account_uuids = 1;
+}

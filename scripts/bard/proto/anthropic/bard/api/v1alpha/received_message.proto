@@ -1,0 +1,102 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+import "anthropic/bard/api/v1alpha/session_pause.proto";
+import "google/protobuf/timestamp.proto";
+
+message ReceivedMessageRef {
+  string cursor = 1;
+  bool cautioned = 2;
+  bool from_subagent = 3;
+}
+
+message SessionPromptRef {
+  enum Sender {
+    SENDER_UNSPECIFIED = 0;
+    SENDER_PLUGIN = 1;
+    SENDER_TEAM_LEAD = 2;
+    SENDER_SIGNAL = 3;
+    SENDER_SLACK_SIGNAL = 4;
+    SENDER_SESSION = 5;
+    SENDER_SUBAGENT = 6;
+    SENDER_UNKNOWN = 7;
+  }
+  enum Form {
+    FORM_UNSPECIFIED = 0;
+    FORM_FOLDED = 1;
+    FORM_IN_VIEW = 2;
+    FORM_OPENING = 3;
+  }
+  message SenderWords {
+    anthropic.bard.api.v1alpha.NamingLine line = 1;
+    anthropic.bard.api.v1alpha.NamingLine heading = 2;
+    string step_title = 3;
+    anthropic.bard.api.v1alpha.NamingLine spoken_line = 4;
+  }
+  string event_uuid = 1;
+  anthropic.bard.api.v1alpha.SessionPromptRef.Sender sender = 2;
+  bool cautioned = 3;
+  string after_tool_use_id = 4;
+  string text = 5;
+  string after_content_block_id = 8;
+  anthropic.bard.api.v1alpha.SessionPromptRef.Form form = 9;
+  string note = 10;
+  string cursor = 12;
+  bool is_truncated = 13;
+  bool is_under = 14;
+  google.protobuf.Timestamp at = 15;
+  bool is_in_run = 16;
+  anthropic.bard.api.v1alpha.SessionPromptRef.SenderWords sender_words = 17;
+  string marks_text = 18;
+  string cut_note = 19;
+}
+
+message NamingLine {
+  string lead = 1;
+  string name = 2;
+  string tail = 3;
+}
+
+message SessionModelSwitch {
+  string event_uuid = 1;
+  string from_model = 2;
+  string to_model = 3;
+  string category = 4;
+  string after_tool_use_id = 5;
+  string after_content_block_id = 6;
+  string title = 7;
+  repeated anthropic.bard.api.v1alpha.SessionTextRun explanation = 8;
+  repeated anthropic.bard.api.v1alpha.SessionTextRun details = 9;
+}
+
+message SessionRefusalPause {
+  string request_id = 1;
+  anthropic.bard.api.v1alpha.SessionPauseWords words = 2;
+  string after_tool_use_id = 4;
+  string after_content_block_id = 5;
+  bool is_at_end = 6;
+}
+
+message SessionCompaction {
+  string event_uuid = 1;
+  string caption = 2;
+  string after_tool_use_id = 4;
+  string after_content_block_id = 5;
+}
+
+message ReceivedMessage {
+  enum Status {
+    STATUS_UNSPECIFIED = 0;
+    STATUS_SERVED = 1;
+    STATUS_STALE = 2;
+    STATUS_GONE = 3;
+    STATUS_NOT_FOR_CALLER = 4;
+  }
+  anthropic.bard.api.v1alpha.ReceivedMessage.Status status = 1;
+  string text = 2;
+  string note = 3;
+  string sender_name = 4;
+  bool is_truncated = 5;
+  string marks_text = 7;
+}

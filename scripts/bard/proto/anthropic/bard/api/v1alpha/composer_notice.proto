@@ -1,0 +1,106 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+
+enum ComposerNoticeBehavior {
+  COMPOSER_NOTICE_BEHAVIOR_UNSPECIFIED = 0;
+  COMPOSER_NOTICE_BEHAVIOR_POST_BACK = 1;
+  COMPOSER_NOTICE_BEHAVIOR_OPT_IN_SENSITIVE_MEMORY = 2;
+  COMPOSER_NOTICE_BEHAVIOR_OPT_OUT_SENSITIVE_MEMORY = 3;
+  COMPOSER_NOTICE_BEHAVIOR_OPEN_MEMORY_SETTINGS = 4;
+}
+
+enum ComposerNoticeActionStyle {
+  COMPOSER_NOTICE_ACTION_STYLE_UNSPECIFIED = 0;
+  COMPOSER_NOTICE_ACTION_STYLE_PRIMARY = 1;
+  COMPOSER_NOTICE_ACTION_STYLE_SECONDARY = 2;
+  COMPOSER_NOTICE_ACTION_STYLE_DISMISS_ICON = 3;
+  COMPOSER_NOTICE_ACTION_STYLE_LINK = 4;
+}
+
+enum ComposerNoticeSurface {
+  COMPOSER_NOTICE_SURFACE_UNSPECIFIED = 0;
+  COMPOSER_NOTICE_SURFACE_EVERY = 1;
+  COMPOSER_NOTICE_SURFACE_CHAT = 2;
+  COMPOSER_NOTICE_SURFACE_COWORK = 3;
+  COMPOSER_NOTICE_SURFACE_HUB = 4;
+  COMPOSER_NOTICE_SURFACE_CODE = 5;
+}
+
+message ComposerNoticeLink {
+  string label = 1;
+  string url = 2;
+}
+
+message ComposerNoticeAction {
+  string action_id = 1;
+  string label = 2;
+  anthropic.bard.api.v1alpha.ComposerNoticeBehavior behavior = 3;
+  anthropic.bard.api.v1alpha.ComposerNoticeActionStyle style = 4;
+}
+
+message ComposerNotice {
+  string notice_id = 1;
+  optional string title = 2;
+  string body = 3;
+  anthropic.bard.api.v1alpha.ComposerNoticeLink body_link = 4;
+  google.protobuf.Timestamp created_at = 5;
+  repeated anthropic.bard.api.v1alpha.ComposerNoticeAction actions = 6;
+  google.protobuf.Duration expires_in = 7;
+}
+
+message ReadComposerNoticeRequest {
+  string conversation_id = 1;
+  string display_language = 2;
+}
+
+message ReadComposerNoticeResponse {
+  anthropic.bard.api.v1alpha.ComposerNotice notice = 1;
+}
+
+message ActOnComposerNoticeRequest {
+  string conversation_id = 1;
+  string notice_id = 2;
+  string action_id = 3;
+  string display_language = 4;
+}
+
+message ActOnComposerNoticeResponse {
+  bool remove_notice = 1;
+  optional string toast = 2;
+}
+
+message ReadAccountComposerNoticeRequest {
+  string display_language = 1;
+}
+
+message AccountComposerNotice {
+  anthropic.bard.api.v1alpha.ComposerNotice notice = 1;
+  anthropic.bard.api.v1alpha.ComposerNoticeSurface surface = 2;
+}
+
+message ReadAccountComposerNoticeResponse {
+  anthropic.bard.api.v1alpha.ComposerNotice notice = 1;
+  google.protobuf.Duration next_read_after = 2;
+  repeated anthropic.bard.api.v1alpha.AccountComposerNotice notices = 3;
+}
+
+message ComposerNoticeShown {
+}
+
+message ReportAccountComposerNoticeRequest {
+  string notice_id = 1;
+  string surface = 4;
+  optional int32 local_hour = 5;
+  oneof event {
+    anthropic.bard.api.v1alpha.ComposerNoticeShown shown = 2;
+    string pressed_action_id = 3;
+  }
+}
+
+message ReportAccountComposerNoticeResponse {
+  bool remove_notice = 1;
+}

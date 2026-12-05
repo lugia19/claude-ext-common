@@ -1,0 +1,75 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+import "anthropic/bard/api/v1alpha/action_prompt.proto";
+import "google/protobuf/timestamp.proto";
+
+message SessionSurveyAsk {
+  enum AfterBad {
+    AFTER_BAD_UNSPECIFIED = 0;
+    AFTER_BAD_SHARE = 1;
+    AFTER_BAD_COMMENT = 2;
+    AFTER_BAD_COMMENT_AND_SHARE = 3;
+  }
+  string appearance_id = 1;
+  string assistant_message_id = 2;
+  anthropic.bard.api.v1alpha.SessionSurveyAsk.AfterBad after_bad = 3;
+  google.protobuf.Timestamp expires_at = 4;
+  anthropic.bard.api.v1alpha.ActionPrompt follow_up = 5;
+  anthropic.bard.api.v1alpha.SessionSurveyAnswer.Rating rated = 6;
+}
+
+message SessionSurveyAnswer {
+  enum Rating {
+    RATING_UNSPECIFIED = 0;
+    RATING_BAD = 1;
+    RATING_FINE = 2;
+    RATING_GOOD = 3;
+  }
+  message Shown {
+  }
+  message Dismissed {
+  }
+  message NeverAskToShare {
+  }
+  message ShareShown {
+  }
+  message ShareDeclined {
+  }
+  message ShareDismissed {
+  }
+  message Share {
+  }
+  message CommentAndShare {
+    string comment = 1;
+  }
+  message CommentShown {
+    bool share_offered = 1;
+  }
+  message FollowUp {
+    string id = 1;
+    string text = 2;
+  }
+  message CommentDismissed {
+    bool share_offered = 1;
+    bool skipped = 2;
+  }
+  string appearance_id = 1;
+  string assistant_message_id = 11;
+  oneof answer {
+    anthropic.bard.api.v1alpha.SessionSurveyAnswer.Shown shown = 2;
+    anthropic.bard.api.v1alpha.SessionSurveyAnswer.Rating rated = 3;
+    anthropic.bard.api.v1alpha.SessionSurveyAnswer.Dismissed dismissed = 4;
+    anthropic.bard.api.v1alpha.SessionSurveyAnswer.NeverAskToShare never_ask_to_share = 5;
+    string comment = 6;
+    anthropic.bard.api.v1alpha.SessionSurveyAnswer.Share share = 7;
+    anthropic.bard.api.v1alpha.SessionSurveyAnswer.ShareShown share_shown = 8;
+    anthropic.bard.api.v1alpha.SessionSurveyAnswer.ShareDeclined share_declined = 9;
+    anthropic.bard.api.v1alpha.SessionSurveyAnswer.ShareDismissed share_dismissed = 10;
+    anthropic.bard.api.v1alpha.SessionSurveyAnswer.CommentAndShare comment_and_share = 12;
+    anthropic.bard.api.v1alpha.SessionSurveyAnswer.CommentShown comment_shown = 13;
+    anthropic.bard.api.v1alpha.SessionSurveyAnswer.CommentDismissed comment_dismissed = 14;
+    anthropic.bard.api.v1alpha.SessionSurveyAnswer.FollowUp follow_up = 15;
+  }
+}

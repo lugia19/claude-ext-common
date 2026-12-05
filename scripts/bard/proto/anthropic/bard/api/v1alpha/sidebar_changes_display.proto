@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+enum SidebarChangeAction {
+  SIDEBAR_CHANGE_ACTION_UNSPECIFIED = 0;
+  SIDEBAR_CHANGE_ACTION_PIN = 1;
+  SIDEBAR_CHANGE_ACTION_UNPIN = 2;
+  SIDEBAR_CHANGE_ACTION_MOVE = 3;
+  SIDEBAR_CHANGE_ACTION_ADD_TO_SECTION = 4;
+}
+
+enum SidebarItemKind {
+  SIDEBAR_ITEM_KIND_UNSPECIFIED = 0;
+  SIDEBAR_ITEM_KIND_APP = 1;
+  SIDEBAR_ITEM_KIND_LIBRARY_VIEW = 2;
+  SIDEBAR_ITEM_KIND_CHAT = 3;
+  SIDEBAR_ITEM_KIND_THIS_CHAT = 4;
+  SIDEBAR_ITEM_KIND_PROJECT = 5;
+  SIDEBAR_ITEM_KIND_FOLDER = 6;
+  SIDEBAR_ITEM_KIND_ARTIFACT = 7;
+  SIDEBAR_ITEM_KIND_LIBRARY_TAB = 8;
+}
+
+enum SidebarPlace {
+  SIDEBAR_PLACE_UNSPECIFIED = 0;
+  SIDEBAR_PLACE_TOP = 1;
+  SIDEBAR_PLACE_BOTTOM = 2;
+  SIDEBAR_PLACE_BEFORE = 3;
+}
+
+message SidebarChangesDisplay {
+  repeated anthropic.bard.api.v1alpha.SidebarChange changes = 1;
+}
+
+message SidebarChange {
+  anthropic.bard.api.v1alpha.SidebarChangeAction action = 1;
+  anthropic.bard.api.v1alpha.SidebarItemKind item_kind = 2;
+  string item_name = 3;
+  string item_ref = 4;
+  string section_name = 5;
+  anthropic.bard.api.v1alpha.SidebarPlace place = 6;
+  string before_name = 7;
+}
