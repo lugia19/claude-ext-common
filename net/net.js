@@ -14,7 +14,7 @@
 (function () {
 	'use strict';
 
-	const VERSION = 6; // 1: the unversioned first release, which filled members with ??=; 3: bard decoding; 4: bard encoding, frame rewriting; 5: bardRpcRequest; 6: URL fragments ignored
+	const VERSION = 7; // 1: the unversioned first release, which filled members with ??=; 3: bard decoding; 4: bard encoding, frame rewriting; 5: bardRpcRequest; 6: URL fragments ignored; 7: Connect frames over SSE
 
 	const existing = globalThis.ClaudeExtNet;
 	if (existing && (existing.VERSION ?? 1) >= VERSION) return;
@@ -299,6 +299,64 @@
 		return { endStream: !!(flags & FRAME_END), payload: data, trailers };
 	}
 
+	// Since 2026-12 claude.ai also serves a streaming call (StreamTimeline, after the page's first one)
+	// as text/event-stream: each event's data is one or more Connect frames, base64-encoded, and frames
+	// may still be gzipped. Only a Response says so (its content-type); a bare ReadableStream is read
+	// as plain frames.
+	function isConnectOverSse(source) {
+		return typeof Response !== 'undefined' && source instanceof Response &&
+			!!source.headers.get('content-type')?.includes('text/event-stream');
+	}
+
+	function base64Bytes(text) {
+		const binary = atob(text.replace(/\s+/g, ''));
+		const bytes = new Uint8Array(binary.length);
+		for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+		return bytes;
+	}
+
+	// readConnectFrames for the SSE form: same onFrame contract and return values. Drives its own
+	// reader (readSseEvents' callback is synchronous, and opening a frame isn't), so each frame is
+	// delivered as its event arrives: a timeline stream stays open for minutes.
+	async function readConnectSseFrames(response, onFrame, maxFrameBytes) {
+		const reader = response.body.getReader();
+		const stop = () => { reader.cancel().catch(() => { }); };
+		const decoder = new TextDecoder();
+		const splitter = net.createSseSplitter();
+		// An event's base64 is 4/3 of its frames' bytes; the slack covers the SSE syntax around it.
+		const maxChars = maxFrameBytes === Infinity ? Infinity : Math.ceil(maxFrameBytes * 4 / 3) + 1024;
+		try {
+			for (;;) {
+				const { done, value } = await reader.read();
+				const events = done
+					? [...splitter.push(decoder.decode()), ...splitter.flush()]
+					: splitter.push(decoder.decode(value, { stream: true }));
+				for (const event of events) {
+					if (!event.dataText) continue;
+					let bytes;
+					try {
+						bytes = base64Bytes(event.dataText);
+					} catch (e) {
+						continue; // not base64, so not a frame
+					}
+					for (const frame of net.splitConnectFrames(bytes)) {
+						if (frame.payload.length > maxFrameBytes || onFrame(await openFrame(frame)) === false) {
+							stop();
+							return false;
+						}
+					}
+				}
+				if (done) return true;
+				if (splitter.bufferedChars > maxChars) {
+					stop();
+					return false;
+				}
+			}
+		} finally {
+			reader.releaseLock();
+		}
+	}
+
 	// Read a Connect streaming body (a Response or a ReadableStream) to the end, calling onFrame for
 	// every frame with { endStream, payload, trailers }: payload already gunzipped; for the end-of-stream
 	// frame, trailers is its parsed JSON ({} if unparseable), otherwise null. Frames split across chunks
@@ -306,6 +364,7 @@
 	// it too. Both cancel the stream without waiting (see readSseEvents) and resolve false. Resolves true
 	// at the end of the stream. Stream errors reject, after the frames that did arrive were delivered.
 	net.readConnectFrames = async function (source, onFrame, { maxFrameBytes = Infinity } = {}) {
+		if (isConnectOverSse(source)) return readConnectSseFrames(source, onFrame, maxFrameBytes);
 		const reader = (typeof Response !== 'undefined' && source instanceof Response ? source.body : source).getReader();
 		const stop = () => { reader.cancel().catch(() => { }); };
 		const frames = frameBuffer(maxFrameBytes);
