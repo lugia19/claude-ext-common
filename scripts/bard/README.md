@@ -111,8 +111,9 @@ It also grades SSE in localStorage `persisted.hubEventStreamAsk.v1` (`passedAt, 
 stoppedUntil`): a stream that goes silent (aborted after ~50s, `[bardhub] stream_silent`), ends
 unreadable, or takes 12s or more to its first byte is a strike, and 2 strikes stop the SSE ask for a
 day (a week on a repeat). So which transport a browser gets varies by day; clear the key to get SSE
-back when testing. `net.readConnectFrames` reads both. `net.rewriteConnectStream` reads raw frames
-only: on SSE it passes nothing on until the stream closes, which is itself a strike.
+back when testing. `net.readConnectFrames` reads both, and `net.rewriteConnectStream` rewrites both, keeping
+the SSE form (since net VERSION 8; before that it passed nothing on until an SSE stream closed,
+which is itself a strike).
 
 ### StreamTimeline events (`StreamEvent.event` oneof)
 
