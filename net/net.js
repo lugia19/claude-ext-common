@@ -323,8 +323,10 @@
 		const stop = () => { reader.cancel().catch(() => { }); };
 		const decoder = new TextDecoder();
 		const splitter = net.createSseSplitter();
-		// An event's base64 is 4/3 of its frames' bytes; the slack covers the SSE syntax around it.
-		const maxChars = maxFrameBytes === Infinity ? Infinity : Math.ceil(maxFrameBytes * 4 / 3) + 1024;
+		// maxFrameBytes limits each decoded frame (checked below), not an event: one event may carry
+		// several frames. This only bounds an event that never ends, loosely enough that an event of
+		// many valid frames is never cut short (base64 is 4/3 of the bytes).
+		const maxChars = maxFrameBytes === Infinity ? Infinity : Math.ceil(maxFrameBytes * 16 * 4 / 3) + 1024;
 		try {
 			for (;;) {
 				const { done, value } = await reader.read();
