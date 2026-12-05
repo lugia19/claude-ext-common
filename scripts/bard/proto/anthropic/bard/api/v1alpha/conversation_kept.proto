@@ -1,0 +1,10 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+message ConversationKept {
+  uint64 sequence = 1;
+  repeated uint32 field_numbers = 2;
+  repeated uint32 extras_layout = 3;
+  uint32 base_extras_count = 4;
+}

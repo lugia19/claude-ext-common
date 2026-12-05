@@ -1,0 +1,123 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+import "google/protobuf/timestamp.proto";
+
+enum SourceCardCreditMark {
+  SOURCE_CARD_CREDIT_MARK_UNSPECIFIED = 0;
+  SOURCE_CARD_CREDIT_MARK_DEMOCRACY_WORKS = 1;
+  SOURCE_CARD_CREDIT_MARK_ELECTION_RESULTS = 2;
+}
+
+enum SourceCardTallyMark {
+  SOURCE_CARD_TALLY_MARK_UNSPECIFIED = 0;
+  SOURCE_CARD_TALLY_MARK_WINNER = 1;
+  SOURCE_CARD_TALLY_MARK_ADVANCES = 2;
+}
+
+enum SourceCardTallyParty {
+  SOURCE_CARD_TALLY_PARTY_UNSPECIFIED = 0;
+  SOURCE_CARD_TALLY_PARTY_DEMOCRATIC = 1;
+  SOURCE_CARD_TALLY_PARTY_REPUBLICAN = 2;
+}
+
+message SourceCardDisplay {
+  string title = 1;
+  anthropic.bard.api.v1alpha.SourceCardCredit credit = 2;
+  string source_url = 4;
+  optional string text_language_tag = 5;
+  google.protobuf.Timestamp retrieved_at = 6;
+  anthropic.bard.api.v1alpha.SourceCardDate event_date = 7;
+  repeated anthropic.bard.api.v1alpha.SourceCardRow rows = 8;
+  anthropic.bard.api.v1alpha.SourceCardRefresh refresh = 9;
+  anthropic.bard.api.v1alpha.SourceCardTitleParts title_parts = 10;
+  optional string time_zone_letters = 12;
+}
+
+message SourceCardDate {
+  int32 year = 1;
+  int32 month = 2;
+  int32 day = 3;
+}
+
+message SourceCardCredit {
+  string text = 1;
+  string name = 2;
+  anthropic.bard.api.v1alpha.SourceCardCreditMark mark = 3;
+}
+
+message SourceCardRow {
+  string label = 1;
+  string text = 2;
+  oneof kind {
+    anthropic.bard.api.v1alpha.SourceCardHeading heading = 3;
+    anthropic.bard.api.v1alpha.SourceCardBody body = 4;
+    anthropic.bard.api.v1alpha.SourceCardFact fact = 5;
+    anthropic.bard.api.v1alpha.SourceCardCollapsible collapsible = 6;
+    anthropic.bard.api.v1alpha.SourceCardTally tally = 7;
+  }
+}
+
+message SourceCardHeading {
+  bool is_lead = 1;
+  bool may_go_stale = 2;
+}
+
+message SourceCardBody {
+}
+
+message SourceCardFact {
+  string label_url = 1;
+}
+
+message SourceCardCollapsible {
+  bool starts_open = 1;
+}
+
+message SourceCardTally {
+  repeated string details = 1;
+  repeated anthropic.bard.api.v1alpha.SourceCardTallyCell cells = 2;
+  optional int32 total = 3;
+  anthropic.bard.api.v1alpha.SourceCardTallyMark mark = 4;
+  anthropic.bard.api.v1alpha.SourceCardTallyParty party = 5;
+  optional string share_text = 6;
+  optional int32 line = 7;
+  optional string note = 8;
+  bool reached_line = 9;
+  anthropic.bard.api.v1alpha.SourceCardTallyLater later = 11;
+  optional string fine_share_text = 12;
+  optional int32 bar_cell = 14;
+  repeated string details_without_lead = 15;
+  optional string spoken = 16;
+  string label_head = 17;
+}
+
+message SourceCardTallyLater {
+  string text = 1;
+  string said = 2;
+  optional int32 count = 3;
+  string head = 4;
+  optional string share_text = 5;
+  optional int32 whole = 6;
+  optional int32 place = 7;
+  string first_head = 8;
+  string label_head = 9;
+}
+
+message SourceCardTallyCell {
+  string name = 1;
+  string text = 2;
+  optional int32 count = 3;
+}
+
+message SourceCardRefresh {
+  string topic_id = 1;
+  int64 sequence = 2;
+  bool is_final = 3;
+}
+
+message SourceCardTitleParts {
+  string main = 1;
+  string aside = 2;
+}

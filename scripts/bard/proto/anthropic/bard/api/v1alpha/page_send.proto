@@ -1,0 +1,8 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+message PageSend {
+  string artifact_id = 1;
+  optional string label = 2;
+}

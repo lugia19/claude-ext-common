@@ -13,6 +13,12 @@ message LabelValueTable {
       ROW_ROLE_ITEM_END = 5;
       ROW_ROLE_SUBSECTION_HEADER = 6;
       ROW_ROLE_REMAINDER = 7;
+      ROW_ROLE_FILE = 8;
+      ROW_ROLE_REPEATS_FACE = 9;
+      ROW_ROLE_FACE_NOTE = 10;
+      ROW_ROLE_REPLACES_FACE = 11;
+      ROW_ROLE_MINOR = 12;
+      ROW_ROLE_FACE_LINE = 13;
     }
     string label = 1;
     string value = 2;
@@ -20,6 +26,14 @@ message LabelValueTable {
     optional string verified_name = 4;
     anthropic.bard.api.v1alpha.LabelValueTable.Row.RowRole role = 5;
     string input_key = 6;
+    int32 item_index = 7;
+    int32 item_count = 8;
+    anthropic.bard.api.v1alpha.Tooltip tooltip = 9;
   }
   repeated anthropic.bard.api.v1alpha.LabelValueTable.Row rows = 1;
+}
+
+message Tooltip {
+  string title = 1;
+  anthropic.bard.api.v1alpha.LabelValueTable content = 2;
 }

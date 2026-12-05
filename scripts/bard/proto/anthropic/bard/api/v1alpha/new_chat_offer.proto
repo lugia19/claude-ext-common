@@ -1,0 +1,12 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+import "anthropic/bard/api/v1alpha/conversation.proto";
+import "anthropic/bard/api/v1alpha/workspace_panel_display.proto";
+
+message NewChatOffer {
+  anthropic.bard.api.v1alpha.ConversationUserAction action = 1;
+  string text = 2;
+  anthropic.bard.api.v1alpha.ConversationWayOut way_out = 3;
+}

@@ -24,6 +24,7 @@ message CorbelConversation {
   optional bool serves_draft_send = 12;
   optional bool holds_pressed_cards = 13;
   optional anthropic.bard.api.v1alpha.CorbelConversation.ServedFrom served_from = 15;
+  optional bool serves_answered_message = 16;
 }
 
 message CorbelPendingSpawn {
@@ -171,6 +172,10 @@ message CorbelThreadRef {
 
 message CorbelReactions {
   repeated anthropic.bard.api.v1alpha.CorbelReaction reactions = 1;
+  repeated string summary_texts = 2;
+  string others_text = 3;
+  string total_text = 4;
+  string total_spoken_text = 5;
 }
 
 message CorbelReaction {
@@ -179,6 +184,12 @@ message CorbelReaction {
   bool user_reacted = 3;
   bool agent_reacted = 4;
   optional string glyph = 5;
+  repeated string reactor_account_uuids = 6;
+  repeated string reactor_account_ids = 8;
+  string others_text = 7;
+  string spoken_name = 9;
+  string spoken_text = 10;
+  string count_text = 11;
 }
 
 message CorbelThreadState {
@@ -190,6 +201,8 @@ message CorbelThreadState {
   }
   google.protobuf.Timestamp resolved_at = 1;
   anthropic.bard.api.v1alpha.CorbelThreadState.ResolvedBy resolved_by = 2;
+  optional bool has_reply_since = 3;
+  string resolved_text = 4;
 }
 
 message CorbelCoordinatorTurn {
@@ -223,6 +236,18 @@ message CorbelNotice {
   anthropic.bard.api.v1alpha.CorbelNotice.LimitWindow limit_window = 7;
   google.protobuf.Timestamp resets_at = 8;
   optional bool retryable = 9;
+  string card_text = 11;
+  string card_title = 12;
+  string card_badge = 13;
+  string card_detail_title = 14;
+  string card_detail_text = 15;
+  bool resolved = 21;
+  bool superseded = 22;
+  string waiting_thread_channel_message_id = 23;
+  bool wait_is_trouble = 24;
+  string resets_text = 28;
+  string reset_passed_text = 29;
+  bool turn_over = 30;
 }
 
 message CorbelIssueReport {
@@ -281,6 +306,7 @@ message CorbelSkillProposal {
   google.protobuf.Timestamp resolved_at = 8;
   string saved_skill_name = 9;
   google.protobuf.Timestamp expires_at = 10;
+  bool text_withheld = 11;
 }
 
 message CorbelConversationInit {
@@ -298,10 +324,33 @@ message CorbelSend {
   string hearth_message_uuid = 3;
   string surface = 4;
   optional bool hearth_has_attachments = 5;
+  optional string reply_quote = 6;
+  optional string in_reply_to_message_id = 7;
+  bool broadcast = 8;
+  repeated string client_hosted_tool_servers = 10;
+  optional string client_id = 11;
+  bool spoken = 12;
+  bool awaited_on_voice_call = 13;
+  bool no_interrupt = 14;
+  bool only_while_private = 15;
+  bool mentions_everyone = 16;
+  repeated string user_declared_urls = 17;
+  optional string open_task_id = 18;
+  optional string open_page_id = 19;
+  optional string sender_device_id = 21;
+  optional bool own_chat = 25;
 }
 
 message CorbelUserIngress {
   string surface = 1;
+}
+
+message CorbelUserLocalWork {
+  optional string folder = 1;
+  string label = 2;
+  string folder_name = 3;
+  string folder_text = 4;
+  string spoken_label = 5;
 }
 
 message CorbelRelay {
@@ -332,6 +381,7 @@ message CorbelSetReaction {
 message CorbelEditMessage {
   string message_id = 1;
   string text = 2;
+  bool whole = 4;
 }
 
 message CorbelResolveSkillProposal {
@@ -358,11 +408,28 @@ message CorbelMessageLink {
     KIND_UNSPECIFIED = 0;
     KIND_THREAD = 1;
     KIND_MESSAGE = 2;
+    KIND_SESSION = 4;
+    KIND_PROJECT_OVERVIEW = 5;
+    KIND_PROJECT_SETTINGS = 6;
+    KIND_ATTACHED_OUTPUT = 7;
+    KIND_CHANNEL = 8;
+    KIND_OTHER_CHANNEL_THREAD = 9;
+  }
+  enum SettingsSection {
+    SETTINGS_SECTION_UNSPECIFIED = 0;
+    SETTINGS_SECTION_ENVIRONMENT = 1;
+    SETTINGS_SECTION_RESOURCES = 2;
   }
   string href = 1;
   anthropic.bard.api.v1alpha.CorbelMessageLink.Kind kind = 2;
   string thread_root_message_id = 3;
   string message_id = 4;
+  string thread_channel_message_id = 5;
+  string channel_message_id = 6;
+  string session_id = 7;
+  optional string announced_by_message_id = 8;
+  anthropic.bard.api.v1alpha.CorbelMessageLink.SettingsSection settings_section = 9;
+  string channel_id = 10;
 }
 
 message CorbelAttachedOutputs {
@@ -386,6 +453,10 @@ message CorbelAttachedOutput {
   google.protobuf.Timestamp created_at = 8;
   optional int64 size_bytes = 9;
   string channel_id = 10;
+  string declared_by_message_id = 11;
+  optional string path = 12;
+  string size_text = 13;
+  optional bool has_thumbnail = 14;
 }
 
 message CorbelBeginFirstRun {
@@ -403,6 +474,14 @@ message CorbelOpenAgentResult {
 }
 
 message CorbelBlockCard {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KIND_OTHER = 1;
+    KIND_SCHEDULE = 2;
+    KIND_WORK_SUGGESTION = 3;
+    KIND_CHROME_SETUP = 4;
+    KIND_TABLE = 5;
+  }
   enum Tone {
     TONE_UNSPECIFIED = 0;
     TONE_NEUTRAL = 1;
@@ -434,9 +513,37 @@ message CorbelBlockCard {
     anthropic.bard.api.v1alpha.CorbelBlockCard.Badge accessory = 2;
   }
   message SectionBlock {
+    enum ChannelIcon {
+      CHANNEL_ICON_UNSPECIFIED = 0;
+      CHANNEL_ICON_PLANE = 1;
+      CHANNEL_ICON_MONEY = 2;
+      CHANNEL_ICON_BULB = 3;
+      CHANNEL_ICON_HEART = 4;
+      CHANNEL_ICON_BOOK = 5;
+      CHANNEL_ICON_GRADUATION = 6;
+      CHANNEL_ICON_BRIEFCASE = 7;
+      CHANNEL_ICON_CODE = 8;
+      CHANNEL_ICON_TERMINAL = 9;
+      CHANNEL_ICON_PALETTE = 10;
+      CHANNEL_ICON_MUSIC = 11;
+      CHANNEL_ICON_POPCORN = 12;
+      CHANNEL_ICON_DUMBBELL = 13;
+      CHANNEL_ICON_PLANT = 14;
+      CHANNEL_ICON_PAW = 15;
+      CHANNEL_ICON_GLOBE = 16;
+      CHANNEL_ICON_SCALE = 17;
+      CHANNEL_ICON_WRENCH = 18;
+      CHANNEL_ICON_FLASK = 19;
+      CHANNEL_ICON_BRAIN = 20;
+      CHANNEL_ICON_PEN = 21;
+      CHANNEL_ICON_FOLDER = 22;
+      CHANNEL_ICON_CLOCK = 23;
+      CHANNEL_ICON_STAR = 24;
+    }
     anthropic.bard.api.v1alpha.CorbelBlockCard.Text text = 1;
     string label = 2;
     anthropic.bard.api.v1alpha.CorbelBlockCard.Element accessory = 3;
+    anthropic.bard.api.v1alpha.CorbelBlockCard.SectionBlock.ChannelIcon channel_icon = 4;
   }
   message FieldsBlock {
     repeated anthropic.bard.api.v1alpha.CorbelBlockCard.Cell fields = 1;
@@ -456,6 +563,7 @@ message CorbelBlockCard {
     double value = 2;
     double max = 3;
     anthropic.bard.api.v1alpha.CorbelBlockCard.Tone tone = 4;
+    string value_text = 5;
   }
   message ContextBlock {
     anthropic.bard.api.v1alpha.CorbelBlockCard.Text text = 1;
@@ -481,12 +589,17 @@ message CorbelBlockCard {
       string place = 1;
       anthropic.bard.api.v1alpha.CorbelBlockCard.RouteBlock.LocalTime at = 2;
       anthropic.bard.api.v1alpha.CorbelBlockCard.RouteBlock.LocalTime was = 3;
+      string day = 5;
+      string was_text = 6;
     }
     message Leg {
       anthropic.bard.api.v1alpha.CorbelBlockCard.RouteBlock.Stop from = 1;
       anthropic.bard.api.v1alpha.CorbelBlockCard.RouteBlock.Stop to = 2;
       int32 minutes = 3;
       repeated string via = 4;
+      string duration_text = 5;
+      string stops_text = 6;
+      repeated string spoken = 7;
     }
     string title = 1;
     string price = 2;
@@ -536,16 +649,22 @@ message CorbelBlockCard {
     }
     google.protobuf.Timestamp at = 1;
     anthropic.bard.api.v1alpha.CorbelBlockCard.Time.Style style = 2;
+    string text = 3;
   }
   anthropic.bard.api.v1alpha.CorbelBlockCard.Source source = 1;
   repeated anthropic.bard.api.v1alpha.CorbelBlockCard.Block blocks = 2;
   string channel_message_id = 3;
+  anthropic.bard.api.v1alpha.CorbelBlockCard.Kind kind = 4;
+  bool waited_for_press = 5;
+  string replaced_by_channel_message_id = 6;
+  bool stands_for_a_record = 7;
 }
 
 message CorbelCardPress {
   string card_message_id = 1;
   string action_id = 2;
   google.protobuf.Timestamp card_edited_at = 3;
+  optional string card_edit_token = 4;
 }
 
 message CorbelComposed {
@@ -569,6 +688,19 @@ message CorbelMessageCompose {
   string to = 2;
   string from_account = 3;
   repeated anthropic.bard.api.v1alpha.CorbelMessageCompose.SendableField sends = 4;
+  string cc = 5;
+  string bcc = 6;
+  string connector_id = 8;
+  bool connector_unread = 9;
+  string kind_label = 11;
+  bool is_writing = 12;
+  optional bool by_channel_session = 13;
+  bool is_ambiguous = 14;
+  bool draft_holds_more = 15;
+  bool card_holds_more = 16;
+  bool holds_files = 17;
+  string file_count_text = 18;
+  bool holds_answer = 19;
 }
 
 message CorbelTurnOutcome {
@@ -578,8 +710,13 @@ message CorbelTurnOutcome {
     OUTCOME_NO_REPLY = 2;
     OUTCOME_UNANSWERED = 3;
     OUTCOME_FAILED = 4;
+    OUTCOME_ROUTED = 5;
+    OUTCOME_STOPPED = 6;
+    OUTCOME_HELD = 7;
   }
   anthropic.bard.api.v1alpha.CorbelTurnOutcome.Outcome outcome = 1;
+  optional string by_message_id = 2;
+  google.protobuf.Timestamp at = 3;
 }
 
 message CorbelThreadProgress {
@@ -603,4 +740,58 @@ message CorbelThreadProgress {
 }
 
 message CorbelReportConnectorsChanged {
+}
+
+message CorbelThreadSummary {
+  enum Status {
+    STATUS_UNSPECIFIED = 0;
+    STATUS_IDLE = 1;
+    STATUS_WORKING = 2;
+    STATUS_NEEDS_INPUT = 3;
+    STATUS_FAILED = 4;
+    STATUS_ARCHIVED = 5;
+  }
+  string thread_channel_message_id = 1;
+  string name = 2;
+  string session_title = 3;
+  anthropic.bard.api.v1alpha.CorbelThreadSummary.Status status = 4;
+  optional int64 reply_count = 5;
+  string replies_text = 11;
+  optional bool has_unread = 6;
+  string lead_session_id = 7;
+  google.protobuf.Timestamp last_reply_at = 8;
+  repeated string participant_account_ids = 9;
+  optional int64 participant_count = 10;
+  optional bool has_thread = 12;
+  optional bool holds_only_card_presses = 13;
+  optional string preview = 14;
+  optional bool waits_on_live_prompt = 15;
+  optional int32 open_decision_count = 16;
+  google.protobuf.Timestamp remind_at = 17;
+  string remind_at_text = 21;
+  string status_text = 22;
+  optional bool remind_later_offered = 18;
+  bool had_card = 19;
+  repeated string open_decision_message_ids = 20;
+}
+
+message CorbelRowNotShown {
+  string channel_message_id = 1;
+  optional string settled_by_channel_message_id = 2;
+}
+
+message CorbelProjectChatServes {
+  optional bool serves_set_reaction = 1;
+  optional bool serves_edit_message = 2;
+  optional bool serves_threads = 3;
+  optional bool marks_thread_read = 4;
+  optional bool serves_delete_message = 5;
+  optional bool serves_rows = 6;
+  optional bool serves_card_press = 7;
+  optional bool serves_acts = 9;
+  optional bool serves_parts = 10;
+}
+
+message CorbelElicitationThread {
+  string thread_channel_message_id = 1;
 }

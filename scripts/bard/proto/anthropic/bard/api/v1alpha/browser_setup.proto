@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+enum BrowserSetup {
+  BROWSER_SETUP_UNSPECIFIED = 0;
+  BROWSER_SETUP_NO_BROWSER_CONNECTED = 1;
+  BROWSER_SETUP_TRUSTED_COMPUTER_REQUIRED = 2;
+}

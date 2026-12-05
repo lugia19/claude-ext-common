@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+import "anthropic/bard/api/v1alpha/streaming.proto";
+
+message CancelSideQuestion {
+  anthropic.bard.api.v1alpha.MutationId ask = 1;
+}

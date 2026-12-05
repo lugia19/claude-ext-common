@@ -17,6 +17,10 @@ message InlineComparison {
     ARM_STOP_USER_STOPPED = 2;
     ARM_STOP_FAILED = 3;
   }
+  enum Pacing {
+    PACING_UNSPECIFIED = 0;
+    PACING_SLOWEST = 1;
+  }
   string id = 1;
   string conversation_id = 2;
   string user_message_id = 3;
@@ -29,4 +33,11 @@ message InlineComparison {
   bool buffer_responses = 10;
   google.protobuf.Timestamp created_at = 11;
   anthropic.bard.api.v1alpha.FeedbackType challenger_feedback = 13;
+  anthropic.bard.api.v1alpha.InlineComparison.Pacing pacing = 14;
+  optional bool challenger_ended = 15;
+}
+
+message AdoptInlineComparison {
+  string inline_comparison_id = 1;
+  int32 preferred_position = 2;
 }

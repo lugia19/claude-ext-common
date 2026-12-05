@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+enum CompanionAbsence {
+  COMPANION_ABSENCE_UNSPECIFIED = 0;
+  COMPANION_ABSENCE_NONE_FOUND = 1;
+  COMPANION_ABSENCE_FILE_TOO_LARGE = 2;
+}

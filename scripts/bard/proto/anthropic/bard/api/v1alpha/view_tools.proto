@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+enum ViewOpeningTool {
+  VIEW_OPENING_TOOL_UNSPECIFIED = 0;
+  VIEW_OPENING_TOOL_ON = 1;
+  VIEW_OPENING_TOOL_OFF = 2;
+}
+
+message ReadViewToolsResponse {
+  repeated string view_tools = 1;
+  anthropic.bard.api.v1alpha.ViewOpeningTool opening_tool = 2;
+}

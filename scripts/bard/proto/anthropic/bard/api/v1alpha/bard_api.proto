@@ -3,21 +3,58 @@ syntax = "proto3";
 package anthropic.bard.api.v1alpha;
 
 import "anthropic/bard/api/v1alpha/archive_conversation.proto";
+import "anthropic/bard/api/v1alpha/background_task_record.proto";
+import "anthropic/bard/api/v1alpha/bard_api_attune_admin.proto";
 import "anthropic/bard/api/v1alpha/cancel_reason.proto";
+import "anthropic/bard/api/v1alpha/cancel_side_question.proto";
+import "anthropic/bard/api/v1alpha/card_draft_edit.proto";
+import "anthropic/bard/api/v1alpha/chat_copy.proto";
+import "anthropic/bard/api/v1alpha/chat_link_cards.proto";
+import "anthropic/bard/api/v1alpha/chat_started_from.proto";
+import "anthropic/bard/api/v1alpha/code_session_start.proto";
+import "anthropic/bard/api/v1alpha/composer_notice.proto";
+import "anthropic/bard/api/v1alpha/content.proto";
 import "anthropic/bard/api/v1alpha/continue_branch.proto";
 import "anthropic/bard/api/v1alpha/conversation.proto";
+import "anthropic/bard/api/v1alpha/conversation_excerpt.proto";
+import "anthropic/bard/api/v1alpha/conversation_kept.proto";
 import "anthropic/bard/api/v1alpha/conversation_list.proto";
-import "anthropic/bard/api/v1alpha/conversation_members.proto";
-import "anthropic/bard/api/v1alpha/conversation_memberships.proto";
+import "anthropic/bard/api/v1alpha/conversation_search.proto";
 import "anthropic/bard/api/v1alpha/corbel_display.proto";
 import "anthropic/bard/api/v1alpha/device_binding.proto";
+import "anthropic/bard/api/v1alpha/device_signature_trip.proto";
+import "anthropic/bard/api/v1alpha/dismiss_safety_flag.proto";
 import "anthropic/bard/api/v1alpha/elicitation.proto";
 import "anthropic/bard/api/v1alpha/external_reply.proto";
+import "anthropic/bard/api/v1alpha/file_display.proto";
+import "anthropic/bard/api/v1alpha/hour_cycle.proto";
+import "anthropic/bard/api/v1alpha/inline_comparison.proto";
+import "anthropic/bard/api/v1alpha/input_timeline.proto";
+import "anthropic/bard/api/v1alpha/link_images.proto";
+import "anthropic/bard/api/v1alpha/measure_context.proto";
+import "anthropic/bard/api/v1alpha/message_background_task.proto";
+import "anthropic/bard/api/v1alpha/new_chat_offer.proto";
+import "anthropic/bard/api/v1alpha/open_view.proto";
+import "anthropic/bard/api/v1alpha/opening_greeting.proto";
+import "anthropic/bard/api/v1alpha/received_message.proto";
 import "anthropic/bard/api/v1alpha/routine_run_grants.proto";
 import "anthropic/bard/api/v1alpha/send_preparation.proto";
+import "anthropic/bard/api/v1alpha/send_source.proto";
+import "anthropic/bard/api/v1alpha/session_branch_changes.proto";
+import "anthropic/bard/api/v1alpha/session_command.proto";
+import "anthropic/bard/api/v1alpha/session_computer.proto";
 import "anthropic/bard/api/v1alpha/session_start_selection.proto";
+import "anthropic/bard/api/v1alpha/session_survey.proto";
+import "anthropic/bard/api/v1alpha/shared_session_view.proto";
+import "anthropic/bard/api/v1alpha/shown_output.proto";
+import "anthropic/bard/api/v1alpha/side_question.proto";
+import "anthropic/bard/api/v1alpha/signed_source_card_check.proto";
+import "anthropic/bard/api/v1alpha/started_with_connector_app.proto";
 import "anthropic/bard/api/v1alpha/stop_generation_intent.proto";
 import "anthropic/bard/api/v1alpha/streaming.proto";
+import "anthropic/bard/api/v1alpha/view_tools.proto";
+import "anthropic/bard/api/v1alpha/voice_request_check.proto";
+import "anthropic/bard/api/v1alpha/whole_step.proto";
 import "anthropic/bard/api/v1alpha/workspace_panel_display.proto";
 import "google/protobuf/any.proto";
 import "google/protobuf/duration.proto";
@@ -64,6 +101,12 @@ enum ChatClientPlatform {
   CHAT_CLIENT_PLATFORM_ANDROID = 4;
 }
 
+enum AnswerSurface {
+  ANSWER_SURFACE_UNSPECIFIED = 0;
+  ANSWER_SURFACE_NOTIFICATION = 1;
+  ANSWER_SURFACE_VOICE_CALL = 2;
+}
+
 enum ClientMcpServerKind {
   CLIENT_MCP_SERVER_KIND_UNSPECIFIED = 0;
   CLIENT_MCP_SERVER_KIND_LOCAL = 1;
@@ -76,6 +119,15 @@ message ReadCoworkSessionRequest {
   optional string cursor = 2;
   optional int32 limit = 3;
   optional bool meta_only = 4;
+  anthropic.bard.api.v1alpha.SessionImageRef image = 5;
+  optional bool branch_changes_only = 6;
+  optional bool shared_view = 7;
+  optional string share_key = 8;
+}
+
+message SessionImage {
+  bytes data = 1;
+  string media_type = 2;
 }
 
 message ReadCoworkSessionResponse {
@@ -83,12 +135,16 @@ message ReadCoworkSessionResponse {
     SESSION_KIND_UNSPECIFIED = 0;
     SESSION_KIND_COWORK_REMOTE = 1;
     SESSION_KIND_OTHER = 2;
+    SESSION_KIND_CLAUDE_CODE = 3;
   }
   anthropic.bard.api.v1alpha.ConversationUpdate update = 1;
   optional string older_cursor = 2;
   anthropic.bard.api.v1alpha.CoworkSessionMeta meta = 3;
   anthropic.bard.api.v1alpha.CoworkContinuationInfo continuation = 4;
   anthropic.bard.api.v1alpha.ReadCoworkSessionResponse.SessionKind session_kind = 5;
+  anthropic.bard.api.v1alpha.SessionImage image = 6;
+  anthropic.bard.api.v1alpha.SessionBranchChanges branch_changes = 7;
+  anthropic.bard.api.v1alpha.SharedSessionView shared_view = 8;
 }
 
 message CoworkContinuationInfo {
@@ -103,6 +159,15 @@ message CoworkSessionMeta {
     COWORK_SESSION_STATUS_ARCHIVED = 2;
     COWORK_SESSION_STATUS_PAUSED = 3;
     COWORK_SESSION_STATUS_FAILED = 4;
+  }
+  enum Product {
+    PRODUCT_UNSPECIFIED = 0;
+    PRODUCT_CHAT = 1;
+  }
+  enum DeviceCopy {
+    DEVICE_COPY_UNSPECIFIED = 0;
+    DEVICE_COPY_ALLOWED = 1;
+    DEVICE_COPY_PENDING = 2;
   }
   message SessionArtifact {
     enum Source {
@@ -119,6 +184,23 @@ message CoworkSessionMeta {
   repeated anthropic.bard.api.v1alpha.CoworkSessionMeta.SessionArtifact artifacts = 3;
   repeated string repository_names = 4;
   string runner_pool_name = 5;
+  optional string environment_name = 9;
+  anthropic.bard.api.v1alpha.SessionCommandList command_list = 8;
+  optional string session_status_text = 10;
+  anthropic.bard.api.v1alpha.PromptSuggestion next_prompt = 11;
+  repeated anthropic.bard.api.v1alpha.NewChatOffer new_chat_offers = 29;
+  optional string linked_computer_name = 12;
+  optional int32 repository_count = 13;
+  optional bool ultrathink_typed_raises = 14;
+  anthropic.bard.api.v1alpha.CoworkSessionMeta.Product product = 16;
+  optional bool voice_call_needs_opening = 17;
+  optional bool file_share_offered = 27;
+  optional string unpushed_edits_cursor = 41;
+  optional bool serves_step_pages = 52;
+  optional bool serves_task_sheet = 53;
+  optional bool serves_voice_lines = 54;
+  anthropic.bard.api.v1alpha.CoworkSessionMeta.DeviceCopy device_copy = 23;
+  repeated string view_tools = 28;
 }
 
 message ReadConversationHistoryRequest {
@@ -128,6 +210,10 @@ message ReadConversationHistoryRequest {
   anthropic.bard.api.v1alpha.CorbelEarlierChatRequest corbel_earlier_chat = 4;
   optional string artifact_version_uuid = 5;
   anthropic.bard.api.v1alpha.ClientCapabilities client_capabilities = 6;
+  optional string target_message_id = 8;
+  anthropic.bard.api.v1alpha.HourCycle hour_cycle = 9;
+  string timezone = 10;
+  repeated anthropic.bard.api.v1alpha.ListedModel listed_models = 12;
 }
 
 message ReadConversationHistoryResponse {
@@ -137,11 +223,19 @@ message ReadConversationHistoryResponse {
     OUTCOME_STALE_VIEW = 2;
     OUTCOME_TARGET_BELOW = 3;
     OUTCOME_TARGET_NOT_FOUND = 4;
+    OUTCOME_TARGET_MAY_BE_BELOW = 5;
+    OUTCOME_WHOLE_STEP = 6;
+    OUTCOME_RECEIVED_MESSAGE = 7;
+    OUTCOME_UNPUSHED_EDITS = 12;
   }
   anthropic.bard.api.v1alpha.ConversationUpdate update = 1;
   optional string older_cursor = 2;
   anthropic.bard.api.v1alpha.ReadConversationHistoryResponse.Outcome outcome = 3;
   anthropic.bard.api.v1alpha.CorbelEarlierChatPage corbel_earlier_chat = 4;
+  anthropic.bard.api.v1alpha.WholeStep whole_step = 5;
+  anthropic.bard.api.v1alpha.ReceivedMessage received_message = 6;
+  anthropic.bard.api.v1alpha.SessionBranchChanges unpushed_edits = 12;
+  repeated anthropic.bard.api.v1alpha.BackgroundTaskRecord ended_background_tasks = 11;
 }
 
 message ReadConversationRequest {
@@ -149,6 +243,26 @@ message ReadConversationRequest {
   optional int64 known_revision_ns = 4;
   optional int64 max_response_bytes = 3;
   string display_language = 5;
+  optional int32 max_excerpt_messages = 6;
+  bool draws_quiz_card = 7;
+  bool draws_translation_card = 8;
+  bool draws_link_preview_card = 9;
+  bool draws_dashboard_card = 13;
+  bool excerpt_own_words_only = 10;
+  optional string excerpt_before_message_id = 11;
+  optional string excerpt_after_tool_use_id = 25;
+  anthropic.bard.api.v1alpha.HourCycle hour_cycle = 12;
+  anthropic.bard.api.v1alpha.ClientCapabilities client_capabilities = 22;
+  bool read_ahead = 14;
+  bool draws_itinerary_card = 15;
+  bool draws_comparison_card = 16;
+  bool draws_featured_card = 17;
+  bool draws_product_carousel_card = 18;
+  bool newest_messages_only = 19;
+  bool draws_ask_explanations = 20;
+  bool draws_row_tooltips = 27;
+  bool draws_title_parts = 23;
+  string timezone = 26;
 }
 
 message ReadConversationResponse {
@@ -159,16 +273,29 @@ message ReadConversationResponse {
   }
   anthropic.bard.api.v1alpha.ReadConversationResponse.Outcome outcome = 1;
   anthropic.bard.api.v1alpha.ConversationUpdate update = 2;
+  anthropic.bard.api.v1alpha.ConversationExcerpt excerpt = 3;
+  bool older_messages_left_out = 4;
 }
 
 message GetNewConversationDefaultsRequest {
+  optional string project_id = 1;
+  optional bool for_claude_code_session = 2;
+  anthropic.bard.api.v1alpha.ChatStartedFrom chat_started_from = 3;
 }
 
 message GetNewConversationDefaultsResponse {
   anthropic.bard.api.v1alpha.NewConversationDefaults regular = 1;
   anthropic.bard.api.v1alpha.NewConversationDefaults temporary = 2;
   anthropic.bard.api.v1alpha.ComputerLinkAdmission computer_link_admission = 3;
+  optional anthropic.bard.api.v1alpha.WorkspaceUpgradeState.BoundDevice bound_device = 4;
   optional bool previous_version_choice_offered = 5;
+  optional bool session_native_auto_mode_available = 6;
+  optional bool auto_default_awaits_acknowledgement = 7;
+  optional int64 chat_start_max_upload_bytes = 14;
+  bool chat_start_takes_manual = 8;
+  optional bool chat_start_offered = 10;
+  repeated string chat_start_refused_model_ids = 12;
+  bool chat_start_takes_project = 13;
 }
 
 message StreamTimelineRequest {
@@ -179,20 +306,96 @@ message StreamTimelineRequest {
   string display_language = 5;
   bool existing_only = 6;
   bool conversation_statement = 7;
+  string timezone = 8;
+  bool follow_named_chat = 9;
+  bool early_view = 10;
+  anthropic.bard.api.v1alpha.HourCycle hour_cycle = 11;
+  bool accepts_conversation_kept = 15;
+  bool preview = 17;
+  repeated string claude_code_floors = 30;
+  repeated anthropic.bard.api.v1alpha.ListedModel listed_models = 31;
+}
+
+message ListedModel {
+  string id = 1;
+  string name = 2;
 }
 
 message StreamTimelineResponse {
   anthropic.bard.api.v1alpha.StreamEvent event = 1;
+  anthropic.bard.api.v1alpha.ConversationKept conversation_kept = 4;
+  anthropic.bard.api.v1alpha.OpenView open_view = 5;
 }
 
 message ReportViewingRequest {
   string conversation_id = 1;
   string client_id = 2;
   bool clear = 3;
+  string stream_id = 4;
 }
 
 message ReportViewingResponse {
   int32 refresh_after_seconds = 1;
+  bool stream_switched = 2;
+  bool stream_unchanged = 3;
+}
+
+message ReportPromptSentRequest {
+  string conversation_id = 1;
+  string event_id = 2;
+}
+
+message ReportPromptSentResponse {
+}
+
+message StreamPromptComparisonRequest {
+  string conversation_id = 1;
+  string event_id = 2;
+  bool renders_card = 3;
+}
+
+message StreamPromptComparisonResponse {
+  oneof frame {
+    anthropic.bard.api.v1alpha.InlineComparison comparison = 1;
+    anthropic.bard.api.v1alpha.PromptComparisonDelta delta = 2;
+    anthropic.bard.api.v1alpha.PromptComparisonArmDone arm_done = 3;
+    anthropic.bard.api.v1alpha.PromptComparisonClosed closed = 4;
+    anthropic.bard.api.v1alpha.PromptComparisonKeepalive keepalive = 5;
+    anthropic.bard.api.v1alpha.PromptComparisonEnd end = 6;
+  }
+}
+
+message PromptComparisonDelta {
+  string text = 1;
+  string thinking = 2;
+  uint32 block = 3;
+}
+
+message PromptComparisonArmDone {
+  anthropic.bard.api.v1alpha.InlineComparison.ArmStop stop = 1;
+}
+
+message PromptComparisonClosed {
+  enum Reason {
+    REASON_UNSPECIFIED = 0;
+    REASON_PRIMARY_TOOL_USE = 1;
+    REASON_PRIMARY_NO_PROSE = 2;
+    REASON_SECOND_ANSWER_UNUSABLE = 3;
+  }
+  anthropic.bard.api.v1alpha.PromptComparisonClosed.Reason reason = 1;
+}
+
+message PromptComparisonKeepalive {
+}
+
+message PromptComparisonEnd {
+  enum Outcome {
+    OUTCOME_UNSPECIFIED = 0;
+    OUTCOME_READY = 1;
+    OUTCOME_CLOSED = 2;
+    OUTCOME_NONE = 3;
+  }
+  anthropic.bard.api.v1alpha.PromptComparisonEnd.Outcome outcome = 1;
 }
 
 message ActionHeader {
@@ -214,6 +417,13 @@ message ActionHeader {
   string composed_publish_path = 16;
   anthropic.bard.api.v1alpha.DeviceSigning device_signing = 17;
   bool in_person = 18;
+  bool existing_only = 19;
+  anthropic.bard.api.v1alpha.BindDevice bound_device_proof = 20;
+  bool permission_mode_follows_default = 22;
+  bool effort_level_picked = 23;
+  optional bool oauth_app_keeps_memory = 24;
+  string timezone = 25;
+  anthropic.bard.api.v1alpha.HourCycle hour_cycle = 26;
 }
 
 message DeviceSigning {
@@ -223,18 +433,78 @@ message DeviceSigning {
     bytes signature = 3;
   }
   repeated anthropic.bard.api.v1alpha.DeviceSigning.SignedItem signed_items = 1;
+  bool could_not_sign = 2;
+  bool checks_bodies = 3;
 }
 
 message DeviceSignatureAsk {
+  message Parts {
+    anthropic.bard.api.v1alpha.DeviceSignatureAsk.Record record = 1;
+    string request_id = 2;
+    oneof event {
+      anthropic.bard.api.v1alpha.DeviceSignatureAsk.Message message = 3;
+      anthropic.bard.api.v1alpha.DeviceSignatureAsk.Request request = 4;
+    }
+  }
+  message Record {
+    string mut_session = 1;
+    string mut_version = 2;
+    string message_id = 3;
+    string row_id = 4;
+    string assistant_message_id = 5;
+    bool rider = 6;
+    string time_zone = 7;
+    string local_date = 8;
+    string behind_command = 9;
+    string server_auto = 10;
+    string inline_origins = 11;
+    bool entries_marked = 12;
+  }
+  message Message {
+    bool text_not_typed = 1;
+    bool server_composed = 2;
+    bool client_composed = 3;
+    bool from_connector = 4;
+    bool waits_for_turn = 5;
+    repeated string inline_pastes = 6;
+    repeated int64 appended_paste_bytes = 7;
+    repeated anthropic.bard.api.v1alpha.DeviceSignatureAsk.File files = 8;
+    bool text_as_string = 9;
+  }
+  message File {
+    string file_uuid = 1;
+    bool is_image = 2;
+    bool from_connector = 3;
+    optional int64 file_size = 4;
+    optional int64 page_count = 5;
+    optional int64 position = 6;
+    string stated_purpose = 7;
+    repeated int64 stated_sizes = 8;
+  }
+  message Request {
+    enum Kind {
+      KIND_UNSPECIFIED = 0;
+      KIND_INTERRUPT = 1;
+      KIND_CANCEL_ASYNC_MESSAGE = 2;
+      KIND_STOP_TASK = 3;
+      KIND_SIDE_QUESTION = 4;
+      KIND_SET_MODEL = 5;
+    }
+    anthropic.bard.api.v1alpha.DeviceSignatureAsk.Request.Kind kind = 1;
+    bool send_now = 2;
+    bool spare_background_tasks = 3;
+    string message_uuid = 4;
+    repeated string for_user_message_uuids = 5;
+  }
   string session_id = 1;
   repeated anthropic.bard.api.v1alpha.WorkspaceDeviceSignatureAsk.Item items = 2;
+  repeated anthropic.bard.api.v1alpha.DeviceSignatureAsk.Parts parts = 3;
 }
 
 message ClientCapabilities {
   bool device_step_up_card = 1;
   bool session_step_up_card = 2;
   bool mcp_auth_card = 3;
-  bool credential_refresh_card = 4;
   bool partial_baseline = 5;
   bool renders_inline_comparison = 6;
   bool deals_inline_comparison = 7;
@@ -245,6 +515,90 @@ message ClientCapabilities {
   bool renders_thinking_token_estimate = 12;
   bool windowed_agent_timeline = 16;
   bool renders_late_send_failure = 17;
+  bool connector_setup_card = 20;
+  bool renders_message_authors = 21;
+  bool renders_source_card = 22;
+  bool site_sign_in_card = 23;
+  bool options_only_card = 24;
+  bool opens_card_link = 25;
+  bool draws_pending_review_card = 26;
+  bool screen_folds = 27;
+  bool renders_election_results_card = 28;
+  bool draws_browser_site_ask_card = 29;
+  bool draws_session_trust_card = 31;
+  bool approves_plan_into_auto = 32;
+  bool draws_session_pair_choice = 82;
+  bool renders_tally_table_bars = 33;
+  bool draws_inline_comparison_mcp_app = 34;
+  bool draws_map_from_place_ids = 35;
+  bool keeps_message_box_at_length_limit = 36;
+  bool draws_session_survey = 38;
+  bool draws_session_survey_share = 81;
+  bool draws_session_survey_comment = 83;
+  bool draws_session_survey_follow_up = 88;
+  bool corbel_row_origins = 39;
+  bool reads_session_permission_modes = 41;
+  bool plain_tool_runs = 42;
+  bool draws_code_review_card = 147;
+  bool draws_next_step_card = 157;
+  bool omits_live_call_row = 148;
+  bool draws_code_turns = 146;
+  bool draws_code_page_rows = 143;
+  bool stated_approval_choices = 43;
+  bool draws_ask_explanations = 99;
+  bool draws_row_tooltips = 162;
+  bool draws_title_parts = 107;
+  bool reads_whole_steps = 44;
+  bool opens_step_pages = 142;
+  bool reads_received_messages = 79;
+  bool reads_session_prompts = 144;
+  uint32 prompt_rows_version = 46;
+  bool shares_chats_at_ccr = 47;
+  bool draws_quiz_card = 49;
+  bool draws_translation_card = 50;
+  bool draws_link_preview_card = 51;
+  bool draws_itinerary_card = 84;
+  bool draws_comparison_card = 85;
+  bool draws_featured_card = 86;
+  bool draws_product_carousel_card = 87;
+  bool draws_step_card_placeholder = 52;
+  bool draws_options_card_placeholder = 76;
+  bool draws_places_list_placeholder = 89;
+  bool draws_map_placeholder = 91;
+  bool draws_map_from_place_ids_placeholder = 92;
+  bool draws_recipe_placeholder = 110;
+  bool draws_weather_placeholder = 111;
+  bool draws_chart_placeholder = 112;
+  bool draws_message_draft_placeholder = 113;
+  bool draws_kept_approval_card = 57;
+  bool answers_chrome_tool_asks = 60;
+  bool draws_doc_draft = 61;
+  bool draws_sheet_draft = 93;
+  bool draws_quiz_while_written = 94;
+  bool draws_translation_while_written = 96;
+  bool draws_link_preview_while_written = 97;
+  bool sees_connected_chrome = 62;
+  bool draws_voice_call_lines = 58;
+  bool starts_session_voice_calls = 59;
+  bool opens_sessions_for_voice_calls = 95;
+  bool draws_browser_file_ask_card = 69;
+  bool reads_session_card_frames = 105;
+  bool draws_image_annotation_card = 78;
+  bool draws_dashboard_card = 63;
+  bool draws_guided_steps = 90;
+  bool starts_guided_steps_at_once = 108;
+  bool leaves_guided_steps_mark_to_server = 109;
+  bool draws_reply_suggestions = 75;
+  bool reads_quotes_accepted = 98;
+  bool messages_answer_no_question = 100;
+  bool stop_only_interrupts = 101;
+  bool reads_card_draft_edits_accepted = 103;
+  bool names_cards_in_classic_chat = 104;
+  bool lists_background_agents = 160;
+  bool corbel_rows = 151;
+  bool corbel_reads_waiting_requests = 152;
+  bool draws_code_page_marks = 145;
+  bool lists_ended_tasks = 141;
 }
 
 message ForwardedClientHeader {
@@ -262,6 +616,7 @@ message ActorSnapshot {
 message PerformActionRequest {
   anthropic.bard.api.v1alpha.ActionHeader header = 1;
   bool routine_run_required = 100;
+  repeated string pending_upload_keys = 101;
   oneof action {
     anthropic.bard.api.v1alpha.SendMessage send_message = 2;
     anthropic.bard.api.v1alpha.StopGeneration stop_generation = 3;
@@ -301,10 +656,16 @@ message PerformActionRequest {
     anthropic.bard.api.v1alpha.CorbelResolveSkillProposal corbel_resolve_skill_proposal = 40;
     anthropic.bard.api.v1alpha.ArchiveConversation archive_conversation = 41;
     anthropic.bard.api.v1alpha.CorbelOpenAgent corbel_open_agent = 42;
-    anthropic.bard.api.v1alpha.AddMember add_member = 43;
-    anthropic.bard.api.v1alpha.RemoveMember remove_member = 44;
-    anthropic.bard.api.v1alpha.LeaveConversation leave_conversation = 45;
-    anthropic.bard.api.v1alpha.SendMessageAsMember send_message_as_member = 46;
+    anthropic.bard.api.v1alpha.AskSideQuestion ask_side_question = 47;
+    anthropic.bard.api.v1alpha.AdoptInlineComparison adopt_inline_comparison = 48;
+    anthropic.bard.api.v1alpha.DismissSafetyFlag dismiss_safety_flag = 49;
+    anthropic.bard.api.v1alpha.AskSessionComputer ask_session_computer = 50;
+    anthropic.bard.api.v1alpha.MeasureContext measure_context = 51;
+    anthropic.bard.api.v1alpha.StopBackgroundTask stop_background_task = 52;
+    anthropic.bard.api.v1alpha.SessionSurveyAnswer session_survey_answer = 55;
+    anthropic.bard.api.v1alpha.EndSessionComputerUse end_session_computer_use = 56;
+    anthropic.bard.api.v1alpha.CancelSideQuestion cancel_side_question = 57;
+    anthropic.bard.api.v1alpha.MessageBackgroundTask message_background_task = 66;
   }
 }
 
@@ -314,6 +675,8 @@ message PerformActionResponse {
   anthropic.bard.api.v1alpha.DeviceSigningFeedback device_signing_feedback = 3;
   anthropic.bard.api.v1alpha.CorbelUserEdit corbel_edit_accepted = 4;
   optional anthropic.bard.api.v1alpha.CorbelOpenAgentResult corbel_open_agent_result = 5;
+  optional int64 server_received_at_ms = 6;
+  repeated google.protobuf.Any extras = 21;
 }
 
 message DeviceSigningFeedback {
@@ -362,6 +725,7 @@ message WorkspaceUpgrade {
   string link_before_kickoff_device_id = 19;
   anthropic.bard.api.v1alpha.SessionStartSelection session_start_selection = 20;
   int64 first_send_post_tried_at_ms = 21;
+  bool target_device_picked = 22;
 }
 
 message SeedCoworkContinuation {
@@ -398,6 +762,8 @@ message BrowserAttachTakeover {
 message AttuneStart {
   string mode = 1;
   google.protobuf.Any server_scenario_card = 2;
+  string eval_id = 3;
+  string model_id = 4;
 }
 
 message AttuneEnd {
@@ -441,6 +807,25 @@ message SendMessage {
   optional string started_as_artifact_type_id = 36;
   anthropic.bard.api.v1alpha.BindDevice session_start_bind = 37;
   optional anthropic.bard.api.v1alpha.PermissionMode shown_permission_mode = 38;
+  repeated anthropic.bard.api.v1alpha.Quote quotes = 39;
+  anthropic.bard.api.v1alpha.CodeSessionStart code_session_start = 43;
+  repeated string mentioned_account_uuids = 44;
+  anthropic.bard.api.v1alpha.ChatStartedFrom chat_started_from = 45;
+  anthropic.bard.api.v1alpha.StartedWithArtifact started_with_artifact = 46;
+  anthropic.bard.api.v1alpha.StartedWithConnectorApp started_with_connector_app = 47;
+  repeated string continued_from_conversation_uuids = 48;
+  optional string replaces_message_id = 53;
+  optional bool text_typed = 54;
+  optional bool ultrathink_typed = 55;
+  anthropic.bard.api.v1alpha.InputTimeline input_timeline = 56;
+  anthropic.bard.api.v1alpha.ModelId shown_model = 57;
+  anthropic.bard.api.v1alpha.SendSource send_source = 59;
+  anthropic.bard.api.v1alpha.ShownOutput shown_output = 60;
+  anthropic.bard.api.v1alpha.ShownGreeting shown_greeting = 61;
+  optional bool sent_with_nobody_there = 62;
+  optional bool files_from_device = 63;
+  repeated anthropic.bard.api.v1alpha.CardDraftEdit card_draft_edits = 64;
+  optional bool waits_for_turn = 67;
 }
 
 message RoutineRun {
@@ -450,6 +835,7 @@ message RoutineRun {
   anthropic.bard.api.v1alpha.RoutineFireReason fire_reason = 4;
   anthropic.bard.api.v1alpha.RoutineRunGrants grants = 5;
   bool judged_egress = 6;
+  string voucher_secret = 7;
 }
 
 message ClientToolDeclaration {
@@ -462,11 +848,17 @@ message ClientToolDeclaration {
   optional string mcp_tool_name = 7;
   optional string mcp_tool_approval_hash = 8;
   optional string mcp_server_title = 9;
+  optional bool mcp_tool_read_only_hint = 10;
+  bool runs_on_server_consent = 11;
 }
 
 message StopGeneration {
   optional string stopping_message_id = 1;
   optional anthropic.bard.api.v1alpha.StopGenerationIntent intent = 2;
+}
+
+message StopBackgroundTask {
+  string task_id = 1;
 }
 
 message WarmTurn {
@@ -478,6 +870,7 @@ message RefreshConversation {
     KIND_UNSPECIFIED = 0;
     KIND_STORE_WRITE = 1;
     KIND_SESSION_ACTIVITY = 2;
+    KIND_FILE_DELETED = 3;
   }
   anthropic.bard.api.v1alpha.RefreshConversation.Kind kind = 1;
 }
@@ -505,6 +898,7 @@ message RespondToElicitation {
   string elicitation_id = 1;
   anthropic.bard.api.v1alpha.ElicitationResponse response = 2;
   string ask_nonce = 3;
+  anthropic.bard.api.v1alpha.AnswerSurface answer_surface = 5;
 }
 
 message ProvideDeviceSignatures {
@@ -514,6 +908,7 @@ message ProvideDeviceSignatures {
     DECLINE_REASON_NO_SIGNER = 2;
     DECLINE_REASON_TIMEOUT = 3;
     DECLINE_REASON_REFUSED = 4;
+    DECLINE_REASON_WILL_NOT_LINK = 5;
   }
   message EventSignature {
     string event_uuid = 1;
@@ -537,6 +932,7 @@ message ProvideDeviceSignatures {
   string ask_id = 1;
   string ask_nonce = 2;
   bytes origin_nonce = 5;
+  anthropic.bard.api.v1alpha.DeviceSignatureTrip trip = 6;
   oneof outcome {
     anthropic.bard.api.v1alpha.ProvideDeviceSignatures.Signed signed = 3;
     anthropic.bard.api.v1alpha.ProvideDeviceSignatures.Declined declined = 4;
@@ -556,6 +952,8 @@ message RenameConversation {
 message UpdateConversationSettings {
   anthropic.bard.api.v1alpha.ConversationSettings settings = 1;
   anthropic.bard.api.v1alpha.SafetyControls safety_controls = 2;
+  optional anthropic.bard.api.v1alpha.PermissionMode shown_permission_mode = 3;
+  optional bool ultracode = 5;
 }
 
 message StarConversation {
@@ -617,17 +1015,48 @@ message SendAndSettleResponse {
   optional anthropic.bard.api.v1alpha.MutationAck ack = 4;
 }
 
+message CheckSignedSourceCardsRequest {
+  string session_id = 1;
+  repeated anthropic.bard.api.v1alpha.SignedSourceCard cards = 2;
+  anthropic.bard.api.v1alpha.ClientCapabilities client_capabilities = 3;
+}
+
+message ReadViewToolsRequest {
+  string conversation_id = 1;
+  anthropic.bard.api.v1alpha.ChatClientPlatform client_platform = 2;
+  string connector_id = 3;
+  string tool_name = 4;
+}
+
 service ConversationService {
   rpc StreamTimeline(anthropic.bard.api.v1alpha.StreamTimelineRequest) returns (stream anthropic.bard.api.v1alpha.StreamTimelineResponse);
   rpc PerformAction(anthropic.bard.api.v1alpha.PerformActionRequest) returns (anthropic.bard.api.v1alpha.PerformActionResponse);
   rpc ReadCoworkSession(anthropic.bard.api.v1alpha.ReadCoworkSessionRequest) returns (anthropic.bard.api.v1alpha.ReadCoworkSessionResponse);
   rpc ReadConversationHistory(anthropic.bard.api.v1alpha.ReadConversationHistoryRequest) returns (anthropic.bard.api.v1alpha.ReadConversationHistoryResponse);
   rpc ReadConversation(anthropic.bard.api.v1alpha.ReadConversationRequest) returns (anthropic.bard.api.v1alpha.ReadConversationResponse);
+  rpc SearchConversation(anthropic.bard.api.v1alpha.SearchConversationRequest) returns (anthropic.bard.api.v1alpha.SearchConversationResponse);
   rpc StreamConversationList(anthropic.bard.api.v1alpha.StreamConversationListRequest) returns (stream anthropic.bard.api.v1alpha.StreamConversationListResponse);
   rpc ListConversations(anthropic.bard.api.v1alpha.ListConversationsRequest) returns (anthropic.bard.api.v1alpha.ListConversationsResponse);
   rpc GetNewConversationDefaults(anthropic.bard.api.v1alpha.GetNewConversationDefaultsRequest) returns (anthropic.bard.api.v1alpha.GetNewConversationDefaultsResponse);
   rpc ReportViewing(anthropic.bard.api.v1alpha.ReportViewingRequest) returns (anthropic.bard.api.v1alpha.ReportViewingResponse);
+  rpc ReportPromptSent(anthropic.bard.api.v1alpha.ReportPromptSentRequest) returns (anthropic.bard.api.v1alpha.ReportPromptSentResponse);
+  rpc StreamPromptComparison(anthropic.bard.api.v1alpha.StreamPromptComparisonRequest) returns (stream anthropic.bard.api.v1alpha.StreamPromptComparisonResponse);
   rpc PrepareSend(anthropic.bard.api.v1alpha.PrepareSendRequest) returns (anthropic.bard.api.v1alpha.PrepareSendResponse);
   rpc SendAndSettle(anthropic.bard.api.v1alpha.SendAndSettleRequest) returns (anthropic.bard.api.v1alpha.SendAndSettleResponse);
-  rpc ListConversationMemberships(anthropic.bard.api.v1alpha.ListConversationMembershipsRequest) returns (anthropic.bard.api.v1alpha.ListConversationMembershipsResponse);
+  rpc CheckSignedSourceCards(anthropic.bard.api.v1alpha.CheckSignedSourceCardsRequest) returns (anthropic.bard.api.v1alpha.CheckSignedSourceCardsResponse);
+  rpc ReadComposerNotice(anthropic.bard.api.v1alpha.ReadComposerNoticeRequest) returns (anthropic.bard.api.v1alpha.ReadComposerNoticeResponse);
+  rpc ActOnComposerNotice(anthropic.bard.api.v1alpha.ActOnComposerNoticeRequest) returns (anthropic.bard.api.v1alpha.ActOnComposerNoticeResponse);
+  rpc ListAttuneModels(anthropic.bard.api.v1alpha.ListAttuneModelsRequest) returns (anthropic.bard.api.v1alpha.ListAttuneModelsResponse);
+  rpc UpsertAttuneModel(anthropic.bard.api.v1alpha.UpsertAttuneModelRequest) returns (anthropic.bard.api.v1alpha.UpsertAttuneModelResponse);
+  rpc ListAttuneEvals(anthropic.bard.api.v1alpha.ListAttuneEvalsRequest) returns (anthropic.bard.api.v1alpha.ListAttuneEvalsResponse);
+  rpc GetAttuneScoreSummary(anthropic.bard.api.v1alpha.GetAttuneScoreSummaryRequest) returns (anthropic.bard.api.v1alpha.GetAttuneScoreSummaryResponse);
+  rpc ListSelectableAttuneEvals(anthropic.bard.api.v1alpha.ListSelectableAttuneEvalsRequest) returns (anthropic.bard.api.v1alpha.ListSelectableAttuneEvalsResponse);
+  rpc UpdateAttuneEval(anthropic.bard.api.v1alpha.UpdateAttuneEvalRequest) returns (anthropic.bard.api.v1alpha.UpdateAttuneEvalResponse);
+  rpc CheckVoiceRequest(anthropic.bard.api.v1alpha.CheckVoiceRequestRequest) returns (anthropic.bard.api.v1alpha.CheckVoiceRequestResponse);
+  rpc ReadAccountComposerNotice(anthropic.bard.api.v1alpha.ReadAccountComposerNoticeRequest) returns (anthropic.bard.api.v1alpha.ReadAccountComposerNoticeResponse);
+  rpc ReportAccountComposerNotice(anthropic.bard.api.v1alpha.ReportAccountComposerNoticeRequest) returns (anthropic.bard.api.v1alpha.ReportAccountComposerNoticeResponse);
+  rpc ReadLinkImages(anthropic.bard.api.v1alpha.ReadLinkImagesRequest) returns (anthropic.bard.api.v1alpha.ReadLinkImagesResponse);
+  rpc ReadChatLinkCards(anthropic.bard.api.v1alpha.ReadChatLinkCardsRequest) returns (anthropic.bard.api.v1alpha.ReadChatLinkCardsResponse);
+  rpc CopyChatFromCCR(anthropic.bard.api.v1alpha.CopyChatFromCCRRequest) returns (anthropic.bard.api.v1alpha.CopyChatFromCCRResponse);
+  rpc ReadViewTools(anthropic.bard.api.v1alpha.ReadViewToolsRequest) returns (anthropic.bard.api.v1alpha.ReadViewToolsResponse);
 }

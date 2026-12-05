@@ -1,0 +1,10 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+import "anthropic/bard/api/v1alpha/file_display.proto";
+
+message AboutPage {
+  string artifact_id = 1;
+  anthropic.bard.api.v1alpha.PublishedPageLook look = 2;
+}

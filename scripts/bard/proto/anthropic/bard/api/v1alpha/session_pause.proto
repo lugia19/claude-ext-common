@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+message SessionPauseWords {
+  string text = 1;
+  string text_with_offer = 2;
+  repeated anthropic.bard.api.v1alpha.SessionTextRun details = 3;
+  string title = 4;
+  string spoken = 5;
+  string spoken_with_offer = 6;
+  string model_id = 7;
+}
+
+message SessionTextRun {
+  string text = 1;
+  bool is_code = 2;
+  string link_url = 3;
+}

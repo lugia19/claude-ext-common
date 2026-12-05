@@ -7,6 +7,19 @@ message ImageAnnotationDisplay {
   int32 image_width = 2;
   int32 image_height = 3;
   repeated anthropic.bard.api.v1alpha.ImageAnnotationRegion regions = 4;
+  anthropic.bard.api.v1alpha.ImageAnnotationImage image = 5;
+  repeated anthropic.bard.api.v1alpha.ImageAnnotationLegendEntry legend = 6;
+}
+
+message ImageAnnotationLegendEntry {
+  int32 number = 1;
+  string caption = 2;
+  repeated string labels = 3;
+}
+
+message ImageAnnotationImage {
+  string attachment_id = 1;
+  string url = 2;
 }
 
 message ImageAnnotationRegion {

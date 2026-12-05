@@ -1,0 +1,10 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+message FolderAccessDetail {
+  repeated string paths = 1;
+  optional string reason = 2;
+  optional string device = 3;
+  string tool_use_id = 4;
+}

@@ -1,0 +1,6 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+message MeasureContext {
+}

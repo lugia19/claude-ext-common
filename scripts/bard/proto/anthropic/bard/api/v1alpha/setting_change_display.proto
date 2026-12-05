@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+enum SettingChoice {
+  SETTING_CHOICE_UNSPECIFIED = 0;
+  SETTING_CHOICE_PREFERRED_BROWSER_BUILT_IN = 1;
+  SETTING_CHOICE_PREFERRED_BROWSER_CHROME = 2;
+  SETTING_CHOICE_PREFERRED_BROWSER_CLOUD = 3;
+}
+
+message SettingChangeDisplay {
+  anthropic.bard.api.v1alpha.SettingChoice choice = 1;
+}

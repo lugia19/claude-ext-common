@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+import "anthropic/bard/api/v1alpha/source_card_display.proto";
+
+enum SignedSourceCardRefusal {
+  SIGNED_SOURCE_CARD_REFUSAL_UNSPECIFIED = 0;
+  SIGNED_SOURCE_CARD_REFUSAL_NOT_VERIFIED = 1;
+  SIGNED_SOURCE_CARD_REFUSAL_CLIENT_CANNOT_DRAW = 2;
+  SIGNED_SOURCE_CARD_REFUSAL_WRONG_TOOL = 3;
+  SIGNED_SOURCE_CARD_REFUSAL_NOT_AVAILABLE = 4;
+}
+
+message SignedSourceCard {
+  string signed_card = 1;
+  string tool_use_id = 2;
+  string tool_name = 3;
+}
+
+message SignedSourceCardResult {
+  string tool_use_id = 3;
+  oneof outcome {
+    anthropic.bard.api.v1alpha.SourceCardDisplay card = 1;
+    anthropic.bard.api.v1alpha.SignedSourceCardRefusal refusal = 2;
+  }
+}
+
+message CheckSignedSourceCardsResponse {
+  repeated anthropic.bard.api.v1alpha.SignedSourceCardResult results = 1;
+}

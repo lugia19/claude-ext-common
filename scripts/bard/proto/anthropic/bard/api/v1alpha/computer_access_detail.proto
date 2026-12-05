@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+import "anthropic/bard/api/v1alpha/icon.proto";
+
+message ComputerAccessDetail {
+  enum AccessLevel {
+    ACCESS_LEVEL_UNSPECIFIED = 0;
+    ACCESS_LEVEL_VIEW = 1;
+    ACCESS_LEVEL_CLICK = 2;
+    ACCESS_LEVEL_FULL = 3;
+  }
+  message App {
+    string bundle_id = 1;
+    string display_name = 2;
+    anthropic.bard.api.v1alpha.ComputerAccessDetail.AccessLevel access_level = 3;
+    string display_access_level = 4;
+    optional string display_warning = 5;
+  }
+  message ExtraGrant {
+    anthropic.bard.api.v1alpha.BuiltinIconType icon = 1;
+    string display_text = 2;
+  }
+  repeated anthropic.bard.api.v1alpha.ComputerAccessDetail.App apps = 1;
+  repeated anthropic.bard.api.v1alpha.ComputerAccessDetail.ExtraGrant extra_grants = 2;
+  optional string display_other_windows = 3;
+}

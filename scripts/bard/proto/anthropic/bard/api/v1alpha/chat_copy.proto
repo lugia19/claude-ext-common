@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+enum ChatCopyPurpose {
+  CHAT_COPY_PURPOSE_UNSPECIFIED = 0;
+  CHAT_COPY_PURPOSE_SHARE = 1;
+  CHAT_COPY_PURPOSE_VOICE = 2;
+  CHAT_COPY_PURPOSE_RESEARCH = 3;
+  CHAT_COPY_PURPOSE_IMAGE_SEARCH = 4;
+}
+
+enum ChatCopyRefusal {
+  CHAT_COPY_REFUSAL_UNSPECIFIED = 0;
+  CHAT_COPY_REFUSAL_NOT_OFFERED = 1;
+  CHAT_COPY_REFUSAL_NOTHING_TO_COPY = 2;
+  CHAT_COPY_REFUSAL_TOO_LONG = 3;
+  CHAT_COPY_REFUSAL_NOT_COPYABLE = 4;
+  CHAT_COPY_REFUSAL_TOO_MANY_COPIES = 5;
+}
+
+message CopyChatFromCCRRequest {
+  string source_conversation_id = 1;
+  anthropic.bard.api.v1alpha.ChatCopyPurpose purpose = 2;
+}
+
+message CopyChatFromCCRResponse {
+  string conversation_id = 1;
+  anthropic.bard.api.v1alpha.ChatCopyRefusal refusal = 2;
+  bool created = 3;
+  int32 attachments_left_out = 4;
+  int32 messages_blank = 5;
+  int32 replies_left_out = 6;
+  bool gone_on_with = 7;
+  string earlier_copy_id = 8;
+}

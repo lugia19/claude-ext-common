@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+enum HourCycle {
+  HOUR_CYCLE_UNSPECIFIED = 0;
+  HOUR_CYCLE_H12 = 1;
+  HOUR_CYCLE_H24 = 2;
+}

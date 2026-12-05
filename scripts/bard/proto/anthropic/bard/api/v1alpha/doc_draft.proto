@@ -1,0 +1,65 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+enum DocDraftSide {
+  DOC_DRAFT_SIDE_UNSPECIFIED = 0;
+  DOC_DRAFT_SIDE_BEFORE = 1;
+  DOC_DRAFT_SIDE_AFTER = 2;
+  DOC_DRAFT_SIDE_START = 3;
+  DOC_DRAFT_SIDE_END = 4;
+}
+
+enum DocDraftBlockKind {
+  DOC_DRAFT_BLOCK_KIND_UNSPECIFIED = 0;
+  DOC_DRAFT_BLOCK_KIND_PENDING = 1;
+  DOC_DRAFT_BLOCK_KIND_DATE = 2;
+  DOC_DRAFT_BLOCK_KIND_MENTION_ME = 3;
+  DOC_DRAFT_BLOCK_KIND_OTHER = 4;
+}
+
+message DocDraft {
+  string page_id = 1;
+  string title = 2;
+  repeated anthropic.bard.api.v1alpha.DocDraftPart parts = 3;
+  bool is_whole = 4;
+  bool is_truncated = 5;
+}
+
+message DocDraftPart {
+  string node_id = 1;
+  repeated anthropic.bard.api.v1alpha.DocDraftPiece pieces = 2;
+  bool plain_text = 3;
+  oneof place {
+    bool birth = 4;
+    anthropic.bard.api.v1alpha.DocDraftBlockIds replace_blocks = 5;
+    anthropic.bard.api.v1alpha.DocDraftInsert insert = 6;
+    anthropic.bard.api.v1alpha.DocDraftFoundWords replace_found = 7;
+  }
+}
+
+message DocDraftPiece {
+  oneof piece {
+    string text = 1;
+    anthropic.bard.api.v1alpha.DocDraftBlock block = 2;
+  }
+}
+
+message DocDraftBlockIds {
+  repeated string ids = 1;
+}
+
+message DocDraftFoundWords {
+  string text = 1;
+  bool case_sensitive = 2;
+}
+
+message DocDraftInsert {
+  string block_id = 1;
+  anthropic.bard.api.v1alpha.DocDraftSide side = 2;
+}
+
+message DocDraftBlock {
+  anthropic.bard.api.v1alpha.DocDraftBlockKind kind = 1;
+  string text = 2;
+}

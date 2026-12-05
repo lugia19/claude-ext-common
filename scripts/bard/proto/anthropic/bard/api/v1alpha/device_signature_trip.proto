@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+message DeviceSignatureTrip {
+  enum Delivery {
+    DELIVERY_UNSPECIFIED = 0;
+    DELIVERY_LIVE = 1;
+    DELIVERY_FIRST_BASELINE = 2;
+    DELIVERY_LATER_SNAPSHOT = 3;
+  }
+  optional int32 left_at_arrival_ms = 1;
+  optional int32 clock_width_ms = 2;
+  anthropic.bard.api.v1alpha.DeviceSignatureTrip.Delivery delivery = 3;
+  optional int32 dial_to_arrival_ms = 4;
+  optional int32 burst_span_ms = 5;
+  optional int32 arrival_to_sight_ms = 6;
+  optional int32 sight_to_dispatch_ms = 7;
+  optional int32 sign_ms = 8;
+  optional int32 sign_queue_ms = 9;
+  optional int32 dispatch_to_first_transmit_ms = 10;
+  optional int32 first_to_this_transmit_ms = 11;
+  int32 attempt = 12;
+  optional int32 late_tick_ms = 13;
+  optional int32 wall_lead_ms = 14;
+  bool hidden = 15;
+  string app_version = 16;
+}

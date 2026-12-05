@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+enum UsagePlan {
+  USAGE_PLAN_UNSPECIFIED = 0;
+  USAGE_PLAN_FREE = 1;
+  USAGE_PLAN_PRO = 2;
+  USAGE_PLAN_MAX = 3;
+  USAGE_PLAN_MAX_20X = 4;
+}

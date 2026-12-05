@@ -21,8 +21,13 @@ npm ci                   # @bufbuild/protobuf, dev only
 
 1. **Dump the schema.** In a logged-in claude.ai tab with a conversation open, run
    `page/dump-descriptors.js` (chrome-devtools MCP `evaluate_script`, or paste into the console)
-   and save the returned JSON as `descriptors.json`. protobuf-es embeds every `.proto` in the bundle
-   as a base64 `FileDescriptorProto`, field names included. Only loaded chunks are scanned.
+   and save the returned JSON as `descriptors-embedded.json` (gitignored). It crawls the whole
+   asset graph from the loaded chunks through their imports (~7,000 chunks, a minute or so), so
+   lazily loaded files are found too. Since 2026-12 the bundle declares each `.proto` as a call
+   with its `FileDescriptorProto` JSON plus a compact text body, not a base64 `FileDescriptorProto`
+   (the format is documented in `build-descriptors.mjs`); the dump collects both forms.
+   Then `node build-descriptors.mjs` writes `descriptors.json`: the bard files and everything they
+   reference, as base64 `FileDescriptorProto`s, the format the scripts below read.
 2. **Render it.** `node render-protos.mjs` rewrites `proto/` from `descriptors.json`, and
    `node gen-schema.mjs` rewrites `net/bard-schema.js` (the table `ClaudeExtNet.decodeBard` reads,
    bumping its `VERSION` if it changed). Commit all three. To decode another call's messages at
@@ -92,6 +97,22 @@ Gotchas the scripts already handle:
   (the Haiku "Extended" toggle). Effort is `effort_level_token` in the same settings.
 - `set_current_leaf` (branch switch) is in the schema, but the merged UI has **no branch
   switcher**: messages with several versions only offer Retry / Edit / Copy.
+
+### StreamTimeline transport (2026-12)
+
+The page's first stream (`x-client-request-id: head-open`, the load snapshot) is plain
+`application/connect+proto`. Later ones may send `accept: text/event-stream;frames=base64,
+application/connect+proto` (behind a GrowthBook gate), and the server then answers
+`text/event-stream`: each `data:` line is the base64 of one or more ordinary Connect frames, gzip
+flag and end-of-stream frame included (trailers `Stream-Close-Cadence: 40`,
+`Stream-Close-Reason: cadence`). The page tells the two apart by the body's first byte.
+
+It also grades SSE in localStorage `persisted.hubEventStreamAsk.v1` (`passedAt, strikes, strikeAt,
+stoppedUntil`): a stream that goes silent (aborted after ~50s, `[bardhub] stream_silent`), ends
+unreadable, or takes 12s or more to its first byte is a strike, and 2 strikes stop the SSE ask for a
+day (a week on a repeat). So which transport a browser gets varies by day; clear the key to get SSE
+back when testing. `net.readConnectFrames` reads both. `net.rewriteConnectStream` reads raw frames
+only: on SSE it passes nothing on until the stream closes, which is itself a strike.
 
 ### StreamTimeline events (`StreamEvent.event` oneof)
 

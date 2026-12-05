@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+import "anthropic/bard/api/v1alpha/turn_model_fallback.proto";
+
+message AskSideQuestion {
+  string question = 1;
+  repeated anthropic.bard.api.v1alpha.SideQuestionExchange history = 2;
+}
+
+message SideQuestionExchange {
+  string question = 1;
+  string response = 2;
+  bool model_fallback = 3;
+}
+
+message SideQuestionAnswered {
+  string response = 1;
+  bool substituted = 2;
+  optional anthropic.bard.api.v1alpha.TurnModelFallback model_fallback = 3;
+}
+
+message SideQuestionUnanswered {
+  enum Reason {
+    REASON_UNSPECIFIED = 0;
+    REASON_NOT_YET = 1;
+    REASON_FAILED = 2;
+    REASON_NO_REPLY = 3;
+  }
+  anthropic.bard.api.v1alpha.SideQuestionUnanswered.Reason reason = 1;
+  string display_text = 2;
+}

@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+import "anthropic/bard/api/v1alpha/streaming.proto";
+import "anthropic/bard/api/v1alpha/workspace_panel_display.proto";
+
+message WorkspaceCardAnswerItems {
+  message Choice {
+    string decision = 1;
+    anthropic.bard.api.v1alpha.WorkspaceDeviceSignatureAsk.Item item = 2;
+  }
+  string elicitation_id = 1;
+  anthropic.bard.api.v1alpha.MutationId mutation_id = 2;
+  repeated anthropic.bard.api.v1alpha.WorkspaceCardAnswerItems.Choice choices = 3;
+}

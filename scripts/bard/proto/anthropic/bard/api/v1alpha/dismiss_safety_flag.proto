@@ -1,0 +1,8 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+message DismissSafetyFlag {
+  string message_id = 1;
+  string flag = 2;
+}

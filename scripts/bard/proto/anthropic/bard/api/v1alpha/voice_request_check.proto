@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+message CheckVoiceRequestRequest {
+  string conversation_id = 1;
+  bool ask_limits_state = 2;
+}
+
+message CheckVoiceRequestResponse {
+  enum Verdict {
+    VERDICT_UNSPECIFIED = 0;
+    VERDICT_TAKEN = 1;
+    VERDICT_NOT_SERVED = 2;
+    VERDICT_DEVICE_UNVERIFIED = 3;
+    VERDICT_SIGN_IN_STALE = 4;
+    VERDICT_NOT_AUTO = 5;
+    VERDICT_NOT_KNOWN = 6;
+  }
+  enum LimitsState {
+    LIMITS_STATE_UNSPECIFIED = 0;
+    LIMITS_STATE_TAGGED = 1;
+    LIMITS_STATE_NOT_TAGGED = 2;
+    LIMITS_STATE_NOT_KNOWN = 3;
+  }
+  anthropic.bard.api.v1alpha.CheckVoiceRequestResponse.Verdict verdict = 1;
+  string word = 2;
+  anthropic.bard.api.v1alpha.CheckVoiceRequestResponse.LimitsState limits_state = 3;
+}

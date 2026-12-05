@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+message CardListDisplay {
+  string header = 1;
+  repeated anthropic.bard.api.v1alpha.CardListCard cards = 2;
+}
+
+message CardListCard {
+  string analytics_id = 1;
+  string title = 2;
+  string description = 3;
+  string icon_url = 4;
+  string icon_url_dark = 5;
+  repeated anthropic.bard.api.v1alpha.CardListButton buttons = 6;
+}
+
+message CardListButton {
+  string text = 1;
+  string url = 2;
+  anthropic.bard.api.v1alpha.CardListEmailLink email_link = 3;
+}
+
+message CardListEmailLink {
+  string text = 1;
+  string product = 2;
+  string success_toast = 3;
+  string completed_label = 4;
+}

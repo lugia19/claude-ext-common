@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+enum OpenViewKind {
+  OPEN_VIEW_KIND_UNSPECIFIED = 0;
+  OPEN_VIEW_KIND_MCP_APP = 1;
+  OPEN_VIEW_KIND_ARTIFACT = 2;
+  OPEN_VIEW_KIND_FRAME_ARTIFACT = 3;
+  OPEN_VIEW_KIND_FILE = 4;
+}
+
+enum OpenViewMode {
+  OPEN_VIEW_MODE_UNSPECIFIED = 0;
+  OPEN_VIEW_MODE_SIDE_PANE = 1;
+  OPEN_VIEW_MODE_FULLSCREEN = 2;
+  OPEN_VIEW_MODE_CLOSED = 3;
+}
+
+message OpenView {
+  anthropic.bard.api.v1alpha.OpenViewKind kind = 1;
+  string id = 2;
+  anthropic.bard.api.v1alpha.OpenViewMode mode = 3;
+  string message_id = 4;
+}

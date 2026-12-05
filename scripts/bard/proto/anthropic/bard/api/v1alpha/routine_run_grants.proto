@@ -13,6 +13,7 @@ message RoutineRunGrants {
   repeated string builtin_allowed_tools = 1;
   repeated string disallowed_tools = 2;
   repeated anthropic.bard.api.v1alpha.RoutineConnector connectors = 3;
+  repeated string known_bad_server_uuids = 4;
 }
 
 message RoutineConnector {

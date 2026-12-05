@@ -2,14 +2,30 @@ syntax = "proto3";
 
 package anthropic.bard.api.v1alpha;
 
+import "anthropic/bard/api/v1alpha/appended_document.proto";
+import "anthropic/bard/api/v1alpha/artifact_filing.proto";
+import "anthropic/bard/api/v1alpha/background_task_record.proto";
+import "anthropic/bard/api/v1alpha/browser_setup.proto";
 import "anthropic/bard/api/v1alpha/cancel_reason.proto";
+import "anthropic/bard/api/v1alpha/card_list_display.proto";
 import "anthropic/bard/api/v1alpha/card_widget_display.proto";
 import "anthropic/bard/api/v1alpha/claude_code_display.proto";
 import "anthropic/bard/api/v1alpha/conversation_outputs.proto";
 import "anthropic/bard/api/v1alpha/display_table.proto";
+import "anthropic/bard/api/v1alpha/doc_draft.proto";
 import "anthropic/bard/api/v1alpha/file_display.proto";
+import "anthropic/bard/api/v1alpha/generated_media_offer_display.proto";
+import "anthropic/bard/api/v1alpha/horizon_step.proto";
 import "anthropic/bard/api/v1alpha/icon.proto";
 import "anthropic/bard/api/v1alpha/image_annotation_display.proto";
+import "anthropic/bard/api/v1alpha/setting_change_display.proto";
+import "anthropic/bard/api/v1alpha/sheet_draft.proto";
+import "anthropic/bard/api/v1alpha/sidebar_changes_display.proto";
+import "anthropic/bard/api/v1alpha/source_card_display.proto";
+import "anthropic/bard/api/v1alpha/step_page.proto";
+import "anthropic/bard/api/v1alpha/text_mention.proto";
+import "anthropic/bard/api/v1alpha/weather_temperature_unit.proto";
+import "anthropic/bard/api/v1alpha/weather_third_party_credit.proto";
 import "google/protobuf/any.proto";
 import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
@@ -56,6 +72,7 @@ enum StructuredCardResourceKind {
   STRUCTURED_CARD_RESOURCE_KIND_GDRIVE_DOCUMENT = 2;
   STRUCTURED_CARD_RESOURCE_KIND_GDRIVE_SPREADSHEET = 3;
   STRUCTURED_CARD_RESOURCE_KIND_GDRIVE_PRESENTATION = 4;
+  STRUCTURED_CARD_RESOURCE_KIND_PENDING_REVIEW_ITEM = 5;
 }
 
 enum MapMode {
@@ -70,6 +87,15 @@ enum MapTravelMode {
   MAP_TRAVEL_MODE_WALKING = 2;
   MAP_TRAVEL_MODE_TRANSIT = 3;
   MAP_TRAVEL_MODE_BICYCLING = 4;
+}
+
+enum ClientToolReadBefore {
+  CLIENT_TOOL_READ_BEFORE_UNSPECIFIED = 0;
+  CLIENT_TOOL_READ_BEFORE_NONE = 1;
+  CLIENT_TOOL_READ_BEFORE_MEMORY = 2;
+  CLIENT_TOOL_READ_BEFORE_EARLIER_CHAT = 3;
+  CLIENT_TOOL_READ_BEFORE_OUTSIDE_TEXT = 4;
+  CLIENT_TOOL_READ_BEFORE_PROMPT_MEMORY = 5;
 }
 
 enum MemoryOpKind {
@@ -222,6 +248,7 @@ enum StructuredCardConnectorSetup {
   STRUCTURED_CARD_CONNECTOR_SETUP_UNSPECIFIED = 0;
   STRUCTURED_CARD_CONNECTOR_SETUP_NEEDED = 1;
   STRUCTURED_CARD_CONNECTOR_SETUP_STARTED = 2;
+  STRUCTURED_CARD_CONNECTOR_SETUP_MORE_ACCESS_OFFERED = 3;
 }
 
 message TextFormat {
@@ -246,13 +273,12 @@ message ThinkingDisplay {
 }
 
 message WorkspaceSetupDisplay {
+  bool may_send_again = 1;
 }
 
 message ContentBlock {
   string id = 1;
   string display_group_id = 2;
-  int32 index = 3;
-  bool is_complete = 4;
   string title = 5;
   string title_verb = 34;
   string title_object = 36;
@@ -261,11 +287,15 @@ message ContentBlock {
   anthropic.bard.api.v1alpha.CancelReason cancel_reason = 33;
   string status_text = 39;
   anthropic.bard.api.v1alpha.TitleSource title_source = 23;
+  anthropic.bard.api.v1alpha.BrowserSetup browser_setup = 48;
   string text = 9;
   anthropic.bard.api.v1alpha.TextFormat text_format = 10;
   anthropic.bard.api.v1alpha.NarrationFold narration_fold = 24;
+  anthropic.bard.api.v1alpha.HorizonStep horizon_step = 51;
   repeated anthropic.bard.api.v1alpha.Citation citations = 11;
   repeated anthropic.bard.api.v1alpha.ChatLinkReference chat_link_references = 38;
+  repeated anthropic.bard.api.v1alpha.TextMention mentions = 56;
+  repeated anthropic.bard.api.v1alpha.AppendedDocument appended_documents = 69;
   repeated anthropic.bard.api.v1alpha.ThinkingSummary summaries = 12;
   anthropic.bard.api.v1alpha.ToolDisplayContent display_content = 13;
   anthropic.bard.api.v1alpha.ToolDisplayContent input_display = 25;
@@ -274,22 +304,59 @@ message ContentBlock {
   string tool_display_name = 15;
   string input_summary = 16;
   anthropic.bard.api.v1alpha.ToolRowKind row_kind = 28;
+  int32 index = 3;
   string analytics_tool_name = 40;
+  string telemetry_tool_name = 75;
   anthropic.bard.api.v1alpha.ToolRowFileLocation file_location = 37;
   anthropic.bard.api.v1alpha.InputSummaryKind input_summary_kind = 29;
   anthropic.bard.api.v1alpha.InputVisibility input_visibility = 35;
+  bool is_truncated = 19;
+  bool at_task_limit = 67;
+  bool keep_out_of_app_feedback = 53;
+  bool is_complete = 4;
   optional string tool_use_id = 41;
+  optional string connector_id = 63;
   repeated anthropic.bard.api.v1alpha.SafetyBanner safety_banners = 18;
   repeated google.protobuf.Any extras = 17;
-  bool is_truncated = 19;
+  optional string whole_step_cursor = 65;
   repeated anthropic.bard.api.v1alpha.DisplayImage result_images = 20;
+  repeated anthropic.bard.api.v1alpha.SessionImageRef result_session_images = 43;
   anthropic.bard.api.v1alpha.ThinkingDisplay thinking_display = 21;
   anthropic.bard.api.v1alpha.WorkspaceSetupDisplay workspace_setup_display = 22;
   anthropic.bard.api.v1alpha.McpAppDisplay linked_computer_mcp_app = 45;
+  anthropic.bard.api.v1alpha.SourceCardDisplay source_card = 47;
   anthropic.bard.api.v1alpha.RecordedDemonstrationDisplay recorded_demonstration_display = 31;
   bool command_output = 42;
+  bool error_text = 64;
+  bool written_by_model = 97;
+  bool approved_plan = 54;
+  bool proposes_plan = 78;
+  bool keeps_comment_doc = 80;
+  bool ran_out_of_memory = 79;
   bool input_incomplete = 27;
+  string background_title = 84;
+  string background_verb = 99;
+  optional string opened_site = 73;
+  anthropic.bard.api.v1alpha.BackgroundTaskRecord ended_background_task = 58;
+  anthropic.bard.api.v1alpha.ArtifactFiling artifact_filing = 62;
+  anthropic.bard.api.v1alpha.BlockDraft draft = 70;
   repeated anthropic.bard.api.v1alpha.BlockAction actions = 30;
+  anthropic.bard.api.v1alpha.StepPage step_page = 91;
+}
+
+message BlockDraft {
+  oneof kind {
+    anthropic.bard.api.v1alpha.DocDraft doc = 1;
+    anthropic.bard.api.v1alpha.SheetDraft sheet = 2;
+    anthropic.bard.api.v1alpha.QuizDisplay quiz = 3;
+    anthropic.bard.api.v1alpha.TranslationDisplay translation = 4;
+    anthropic.bard.api.v1alpha.LinkPreviewDraft link_preview = 5;
+  }
+}
+
+message LinkPreviewDraft {
+  anthropic.bard.api.v1alpha.RichItemList links = 1;
+  bool has_all_links = 2;
 }
 
 message BlockAction {
@@ -298,9 +365,12 @@ message BlockAction {
   anthropic.bard.api.v1alpha.BlockActionKind kind = 3;
   anthropic.bard.api.v1alpha.BlockActionState state = 4;
   optional uint32 target_index = 5;
+  bool shares_conversation = 6;
+  bool sends_input = 7;
 }
 
 message ToolDisplayContent {
+  string copy_text = 1;
   oneof content {
     anthropic.bard.api.v1alpha.RichItemList rich_items = 4;
     anthropic.bard.api.v1alpha.StructuredCard structured_card = 5;
@@ -338,6 +408,12 @@ message ToolDisplayContent {
     anthropic.bard.api.v1alpha.PlanTipDisplay plan_tip = 39;
     anthropic.bard.api.v1alpha.NextStepOfferDisplay next_step_offer = 41;
     anthropic.bard.api.v1alpha.CodeReviewFindings review_findings = 42;
+    anthropic.bard.api.v1alpha.GeneratedMediaOfferDisplay generated_media_offer = 43;
+    anthropic.bard.api.v1alpha.DashboardCardDisplay dashboard_card = 44;
+    anthropic.bard.api.v1alpha.MapDisplay map_from_place_ids = 45;
+    anthropic.bard.api.v1alpha.CardListDisplay card_list = 46;
+    anthropic.bard.api.v1alpha.SidebarChangesDisplay sidebar_changes = 47;
+    anthropic.bard.api.v1alpha.SettingChangeDisplay setting_change = 50;
   }
 }
 
@@ -355,6 +431,8 @@ message RichItem {
   string icon_url = 5;
   string source = 6;
   anthropic.bard.api.v1alpha.LinkedChat linked_chat = 7;
+  string file_path = 8;
+  bool found_by_search = 9;
 }
 
 message StructuredCard {
@@ -431,6 +509,8 @@ message ClientToolCall {
   string origin_session_id = 5;
   int64 origin_version = 6;
   anthropic.bard.api.v1alpha.ClientToolConsent consent = 7;
+  anthropic.bard.api.v1alpha.ClientToolReadBefore read_before = 9;
+  bool person_allowed = 10;
 }
 
 message McpAppDisplay {
@@ -448,6 +528,8 @@ message McpAppDisplay {
   optional string mcp_tool_name = 12;
   string partial_input = 13;
   optional string connector_id = 14;
+  bool made_by_server = 15;
+  repeated anthropic.bard.api.v1alpha.QuestionAnswers.QuestionAnswer form_questions = 16;
 }
 
 message MemoryDisplay {
@@ -494,6 +576,7 @@ message DisplayImage {
   repeated anthropic.bard.api.v1alpha.DisplayImageAttribution attributions = 3;
   string thumbnail_url = 4;
   string telemetry = 5;
+  anthropic.bard.api.v1alpha.PictureShape shape = 6;
 }
 
 message DisplayImageAttribution {
@@ -525,6 +608,9 @@ message WeatherDisplay {
   string country = 2;
   anthropic.bard.api.v1alpha.WeatherCurrent current = 3;
   repeated anthropic.bard.api.v1alpha.WeatherDay daily = 4;
+  anthropic.bard.api.v1alpha.WeatherTemperatureUnit temperature_unit = 5;
+  anthropic.bard.api.v1alpha.WeatherTemperatureUnit chosen_temperature_unit = 6;
+  repeated anthropic.bard.api.v1alpha.WeatherThirdPartyCredit third_party_credits = 7;
 }
 
 message WeatherCurrent {
@@ -546,6 +632,7 @@ message WeatherDay {
   double high = 3;
   int32 precipitation_chance = 4;
   anthropic.bard.api.v1alpha.WeatherPrecipitationType precipitation_type = 5;
+  anthropic.bard.api.v1alpha.WeatherCondition condition = 6;
 }
 
 message SportsDisplay {
@@ -601,6 +688,7 @@ message ProductCard {
   string url = 4;
   repeated anthropic.bard.api.v1alpha.ProductAttribute attributes = 5;
   repeated anthropic.bard.api.v1alpha.DisplayImage images = 6;
+  string icon_url = 7;
 }
 
 message ProductAttribute {
@@ -618,6 +706,8 @@ message ItemListCardDisplay {
   anthropic.bard.api.v1alpha.ItemListCardView view = 4;
   string summary = 5;
   anthropic.bard.api.v1alpha.ItemListCardStyle style = 6;
+  repeated anthropic.bard.api.v1alpha.ItemListCardItem alternate_items = 7;
+  bool general_subject = 8;
 }
 
 message ItemListCardItem {
@@ -627,6 +717,7 @@ message ItemListCardItem {
   repeated anthropic.bard.api.v1alpha.DisplayImage images = 4;
   anthropic.bard.api.v1alpha.PromptSuggestion prompt = 5;
   anthropic.bard.api.v1alpha.ItemListCardIllustration illustration = 6;
+  anthropic.bard.api.v1alpha.ItemListCardItemRole role = 7;
 }
 
 message ItemListCardBullet {
@@ -635,6 +726,8 @@ message ItemListCardBullet {
 
 message PromptSuggestion {
   string text = 1;
+  optional string id = 2;
+  uint32 answer_slot = 3;
 }
 
 message ItineraryDisplay {
@@ -743,6 +836,7 @@ message ResearchDisplay {
   google.protobuf.Timestamp finished_at = 8;
   repeated string top_icon_urls = 9;
   repeated anthropic.bard.api.v1alpha.SourceDomainFrequency top_source_domains = 10;
+  string connector_access = 11;
 }
 
 message SourceDomainFrequency {
@@ -794,6 +888,10 @@ message DisplayGroup {
   optional string status_text = 17;
   optional string status_text_lead = 18;
   optional string summary_language = 19;
+  bool summary_is_live = 20;
+  optional int32 run_added_lines = 21;
+  optional int32 run_removed_lines = 22;
+  string summary_object = 23;
 }
 
 message Citation {
@@ -845,6 +943,9 @@ message CitationSource {
 message SafetyBanner {
   string flag = 1;
   optional anthropic.bard.api.v1alpha.Helpline helpline = 2;
+  optional string spoken = 3;
+  bool moved_from_hidden = 4;
+  optional bool copied_from_spoken_reply = 5;
 }
 
 message Helpline {
@@ -854,6 +955,8 @@ message Helpline {
   optional string sms_number = 4;
   optional string web_chat_url = 5;
   optional string url = 6;
+  optional string text = 7;
+  optional string text_language_tag = 8;
 }
 
 message QuestionAnswers {
@@ -869,6 +972,8 @@ message QuestionAnswers {
     repeated string picked = 5;
     string typed_text = 6;
     bool no_answer = 7;
+    string unanswered_text = 8;
+    string picked_text = 9;
   }
   repeated anthropic.bard.api.v1alpha.QuestionAnswers.QuestionAnswer items = 1;
 }

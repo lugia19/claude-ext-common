@@ -1,0 +1,12 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+import "anthropic/bard/api/v1alpha/content.proto";
+
+message ReplyCard {
+  oneof kind {
+    anthropic.bard.api.v1alpha.SafetyBanner safety_banner = 1;
+    string source_card_block_id = 2;
+  }
+}

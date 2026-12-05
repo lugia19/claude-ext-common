@@ -1,0 +1,8 @@
+syntax = "proto3";
+
+package anthropic.bard.api.v1alpha;
+
+message StartedWithConnectorApp {
+  string connector_id = 1;
+  string tool_name = 2;
+}
