@@ -14,7 +14,7 @@
 (function () {
 	'use strict';
 
-	const VERSION = 8; // 1: the unversioned first release, which filled members with ??=; 3: bard decoding; 4: bard encoding, frame rewriting; 5: bardRpcRequest; 6: URL fragments ignored; 7: Connect frames over SSE; 8: rewriting them too
+	const VERSION = 9; // 1: the unversioned first release, which filled members with ??=; 3: bard decoding; 4: bard encoding, frame rewriting; 5: bardRpcRequest; 6: URL fragments ignored; 7: Connect frames over SSE; 8: rewriting them too; 9: frames split across SSE events
 
 	const existing = globalThis.ClaudeExtNet;
 	if (existing && (existing.VERSION ?? 1) >= VERSION) return;
@@ -300,9 +300,11 @@
 	}
 
 	// Since 2026-12 claude.ai also serves a streaming call (StreamTimeline, after the page's first one)
-	// as text/event-stream: each event's data is one or more Connect frames, base64-encoded, and frames
-	// may still be gzipped. Only a Response says so (its content-type); a bare ReadableStream is read
-	// as plain frames.
+	// as text/event-stream: the events' data, base64-decoded and joined, is the usual run of Connect
+	// frames (maybe gzipped). An event isn't a frame boundary: the server cuts the base64 into events of
+	// at most SSE_CHUNK_CHARS, so a large frame (a long chat's snapshot) spans several. Only a Response
+	// says so (its content-type); a bare ReadableStream is read as plain frames.
+	const SSE_CHUNK_CHARS = 65536; // a multiple of 4: every event decodes on its own
 	function isConnectOverSse(source) {
 		return typeof Response !== 'undefined' && source instanceof Response &&
 			!!source.headers.get('content-type')?.includes('text/event-stream');
@@ -323,9 +325,10 @@
 		const stop = () => { reader.cancel().catch(() => { }); };
 		const decoder = new TextDecoder();
 		const splitter = net.createSseSplitter();
-		// maxFrameBytes limits each decoded frame (checked below), not an event: one event may carry
-		// several frames. This only bounds an event that never ends, loosely enough that an event of
-		// many valid frames is never cut short (base64 is 4/3 of the bytes).
+		const frames = frameBuffer(maxFrameBytes);
+		// maxFrameBytes limits each decoded frame (frameBuffer checks it), not an event. This only bounds
+		// an event that never ends, loosely enough that an event of many valid frames is never cut short
+		// (base64 is 4/3 of the bytes).
 		const maxChars = maxFrameBytes === Infinity ? Infinity : Math.ceil(maxFrameBytes * 16 * 4 / 3) + 1024;
 		try {
 			for (;;) {
@@ -335,17 +338,20 @@
 					: splitter.push(decoder.decode(value, { stream: true }));
 				for (const event of events) {
 					if (!event.dataText) continue;
-					let bytes;
 					try {
-						bytes = base64Bytes(event.dataText);
+						frames.push(base64Bytes(event.dataText));
 					} catch (e) {
-						continue; // not base64, so not a frame
+						continue; // not base64, so not frame bytes
 					}
-					for (const frame of net.splitConnectFrames(bytes)) {
-						if (frame.payload.length > maxFrameBytes || onFrame(await openFrame(frame)) === false) {
+					for (let frame; (frame = frames.take());) {
+						if (onFrame(await openFrame(frame)) === false) {
 							stop();
 							return false;
 						}
+					}
+					if (frames.tooLong) {
+						stop();
+						return false;
 					}
 				}
 				if (done) return true;
@@ -1198,11 +1204,12 @@
 	// at the next frame boundary, even while the source is idle; it returns false (and does nothing)
 	// once the stream has ended, been cancelled or errored. Cancelling `stream` cancels the source.
 	//
-	// A text/event-stream Response (the SSE form, see isConnectOverSse) is rewritten in that form: each
-	// event's frames go through onFrame as above and leave as one event again, `data: <base64>`; an
-	// event that isn't base64 frames (a comment, say) passes through as it came, and injected frames
-	// go out as events of their own. The rewritten stream must stay SSE: the page reads it by its
-	// first byte, and the headers still say text/event-stream.
+	// A text/event-stream Response (the SSE form, see isConnectOverSse) is rewritten in that form: the
+	// events' decoded bytes are reassembled into frames (one can span several events), each goes
+	// through onFrame as above, and what's ready leaves as `data: <base64>` events of at most
+	// SSE_CHUNK_CHARS, as the server cuts them; an event without base64 data (a comment, say) passes
+	// through as it came, and injected frames go out as events of their own. The rewritten stream must
+	// stay SSE: the page reads it by its first byte, and the headers still say text/event-stream.
 	net.rewriteConnectStream = function (source, onFrame, { onError } = {}) {
 		const sse = isConnectOverSse(source);
 		const reader = (typeof Response !== 'undefined' && source instanceof Response ? source.body : source).getReader();
@@ -1220,23 +1227,18 @@
 		let pendingRead = null;
 
 		const addEvent = (event) => {
-			if (event.dataText !== null) {
-				try {
-					const bytes = base64Bytes(event.dataText);
-					let at = 0;
-					const parts = net.splitConnectFrames(bytes).map(({ flags, payload }) => {
-						const frame = bytes.slice(at, at + 5 + payload.length);
-						at += frame.length;
-						return { flags, frame, payload: frame.subarray(5) };
-					});
-					// Whole frames only: anything else isn't ours to reframe.
-					if (parts.length && at === bytes.length) {
-						units.push({ frames: parts });
-						return;
-					}
-				} catch (e) { /* not base64: pass it through */ }
+			let bytes = null;
+			try {
+				if (event.dataText !== null) bytes = base64Bytes(event.dataText);
+			} catch (e) { /* not base64: pass it through */ }
+			if (!bytes) {
+				units.push({ text: event.raw + '\n\n' });
+				return;
 			}
-			units.push({ text: event.raw + '\n\n' });
+			frames.push(bytes);
+			const done = [];
+			for (let f; (f = frames.take());) done.push(f);
+			if (done.length) units.push({ frames: done });
 		};
 		const readChunk = (value) => {
 			if (!sse) return frames.push(value);
@@ -1247,8 +1249,14 @@
 			const f = frames.take();
 			return f && { frames: [f] };
 		};
-		// Outgoing frames as body bytes: themselves, or as one SSE event.
-		const out = (list) => sse ? (list.length ? [textEncoder.encode(`data: ${base64(concat(list))}\n\n`)] : []) : list;
+		// Outgoing frame bytes as body bytes: themselves, or as SSE events.
+		const out = (list) => {
+			if (!sse || !list.length) return list;
+			const text = base64(concat(list));
+			const events = [];
+			for (let i = 0; i < text.length; i += SSE_CHUNK_CHARS) events.push(`data: ${text.slice(i, i + SSE_CHUNK_CHARS)}\n\n`);
+			return [textEncoder.encode(events.join(''))];
+		};
 		// The reporter must not break fail-open either: an error it throws is swallowed.
 		const report = (e) => {
 			try {
@@ -1307,7 +1315,7 @@
 							closed = true; // from here on inject() refuses; frames it accepted before still go out
 							for (const chunk of out(injected.splice(0))) controller.enqueue(chunk);
 							const rest = frames.rest(); // a truncated last frame: pass it on as it came
-							if (rest.length) controller.enqueue(rest);
+							if (rest.length) for (const chunk of out([rest])) controller.enqueue(chunk);
 							controller.close();
 							return;
 						}
