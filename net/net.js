@@ -327,19 +327,21 @@
 	}
 
 	// The bytes of each SSE event, in order: decode(event) returns them, or null for an event without
-	// base64 data (a comment, say). Events needn't be cut on 4-character boundaries: what's left of the
-	// last whole group is carried into the next event.
+	// base64 data (a comment, JSON), which leaves the decoder as it was. Events needn't be cut on
+	// 4-character boundaries: what's left of the last whole group is carried into the next event.
+	const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
 	function sseByteDecoder() {
 		let carry = '';
 		return (event) => {
-			if (!event.dataText) return null;
-			const text = carry + event.dataText.replace(/\s+/g, '');
+			const data = event.dataText?.replace(/\s+/g, '');
+			if (!data || !BASE64.test(data)) return null;
+			const text = carry + data;
 			const whole = text.length - text.length % 4;
 			let bytes;
 			try {
 				bytes = base64Bytes(text.slice(0, whole));
 			} catch (e) {
-				return null; // not base64, so not frame bytes
+				return null; // misplaced padding: not frame bytes
 			}
 			carry = text.slice(whole);
 			return bytes;
