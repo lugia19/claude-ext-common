@@ -249,37 +249,46 @@
 	// Reassembles frames from stream chunks: push() chunks in, take() complete frames out as
 	// { flags, frame, payload } (frame = the whole frame's bytes, a copy; payload = its still-compressed
 	// payload inside it), or null until more bytes arrive. tooLong is set, and take() returns null, once
-	// a header announces a payload over maxFrameBytes. rest() is whatever incomplete bytes are left.
+	// a header announces a payload over maxFrameBytes. rest() takes whatever incomplete bytes are left.
+	// Chunks are kept as they came and copied once, into their frame: a frame of many chunks (a large
+	// one over SSE) costs no more than its own size.
 	function frameBuffer(maxFrameBytes = Infinity) {
-		let buffer = new Uint8Array(0), at = 0;
+		let chunks = [], size = 0; // the unread bytes, in order
+		// The first n unread bytes, copied out; consumed unless peeking.
+		const read = (n, peek = false) => {
+			const out = new Uint8Array(n);
+			let at = 0, i = 0;
+			while (at < n) {
+				const c = chunks[i], k = Math.min(c.length, n - at);
+				out.set(c.subarray(0, k), at);
+				at += k;
+				if (peek) i++;
+				else if (k === c.length) chunks.shift();
+				else chunks[0] = c.subarray(k);
+			}
+			if (!peek) size -= n;
+			return out;
+		};
 		return {
 			tooLong: false,
 			push(chunk) {
-				const left = buffer.length - at;
-				if (!left) {
-					buffer = chunk;
-				} else {
-					const joined = new Uint8Array(left + chunk.length);
-					joined.set(buffer.subarray(at));
-					joined.set(chunk, left);
-					buffer = joined;
-				}
-				at = 0;
+				if (!chunk.length) return;
+				chunks.push(chunk);
+				size += chunk.length;
 			},
 			take() {
-				if (buffer.length - at < 5) return null;
-				const len = frameLength(buffer, at);
+				if (size < 5) return null;
+				const len = frameLength(read(5, true), 0);
 				if (len > maxFrameBytes) {
 					this.tooLong = true;
 					return null;
 				}
-				if (buffer.length - at < 5 + len) return null;
-				const frame = buffer.slice(at, at + 5 + len);
-				at += 5 + len;
+				if (size < 5 + len) return null;
+				const frame = read(5 + len);
 				return { flags: frame[0], frame, payload: frame.subarray(5) };
 			},
 			rest() {
-				return buffer.slice(at);
+				return read(size);
 			},
 		};
 	}
@@ -304,47 +313,72 @@
 	// frames (maybe gzipped). An event isn't a frame boundary: the server cuts the base64 into events of
 	// at most SSE_CHUNK_CHARS, so a large frame (a long chat's snapshot) spans several. Only a Response
 	// says so (its content-type); a bare ReadableStream is read as plain frames.
-	const SSE_CHUNK_CHARS = 65536; // a multiple of 4: every event decodes on its own
+	const SSE_CHUNK_CHARS = 65536;
 	function isConnectOverSse(source) {
 		return typeof Response !== 'undefined' && source instanceof Response &&
 			!!source.headers.get('content-type')?.includes('text/event-stream');
 	}
 
 	function base64Bytes(text) {
-		const binary = atob(text.replace(/\s+/g, ''));
+		const binary = atob(text);
 		const bytes = new Uint8Array(binary.length);
 		for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
 		return bytes;
 	}
 
-	// readConnectFrames for the SSE form: same onFrame contract and return values. Drives its own
-	// reader (readSseEvents' callback is synchronous, and opening a frame isn't), so each frame is
-	// delivered as its event arrives: a timeline stream stays open for minutes.
-	async function readConnectSseFrames(response, onFrame, maxFrameBytes) {
-		const reader = response.body.getReader();
+	// The bytes of each SSE event, in order: decode(event) returns them, or null for an event without
+	// base64 data (a comment, say). Events needn't be cut on 4-character boundaries: what's left of the
+	// last whole group is carried into the next event.
+	function sseByteDecoder() {
+		let carry = '';
+		return (event) => {
+			if (!event.dataText) return null;
+			const text = carry + event.dataText.replace(/\s+/g, '');
+			const whole = text.length - text.length % 4;
+			let bytes;
+			try {
+				bytes = base64Bytes(text.slice(0, whole));
+			} catch (e) {
+				return null; // not base64, so not frame bytes
+			}
+			carry = text.slice(whole);
+			return bytes;
+		};
+	}
+
+	// Read a Connect streaming body (a Response or a ReadableStream) to the end, calling onFrame for
+	// every frame with { endStream, payload, trailers }: payload already gunzipped; for the end-of-stream
+	// frame, trailers is its parsed JSON ({} if unparseable), otherwise null. Frames split across chunks
+	// (or SSE events) are reassembled, and each is delivered as it completes: a timeline stream stays
+	// open for minutes. Return false from onFrame to stop early; a frame longer than maxFrameBytes stops
+	// it too. Both cancel the stream without waiting (see readSseEvents) and resolve false. Resolves true
+	// at the end of the stream. Stream errors reject, after the frames that did arrive were delivered.
+	net.readConnectFrames = async function (source, onFrame, { maxFrameBytes = Infinity } = {}) {
+		const sse = isConnectOverSse(source);
+		const reader = (typeof Response !== 'undefined' && source instanceof Response ? source.body : source).getReader();
 		const stop = () => { reader.cancel().catch(() => { }); };
-		const decoder = new TextDecoder();
-		const splitter = net.createSseSplitter();
 		const frames = frameBuffer(maxFrameBytes);
-		// maxFrameBytes limits each decoded frame (frameBuffer checks it), not an event. This only bounds
-		// an event that never ends, loosely enough that an event of many valid frames is never cut short
-		// (base64 is 4/3 of the bytes).
-		const maxChars = maxFrameBytes === Infinity ? Infinity : Math.ceil(maxFrameBytes * 16 * 4 / 3) + 1024;
+		const decoder = sse ? new TextDecoder() : null;
+		const splitter = sse ? net.createSseSplitter() : null;
+		const eventBytes = sse ? sseByteDecoder() : null;
+		// SSE: bounds an event that never ends. An event holds at most SSE_CHUNK_CHARS, or (as served
+		// before) whole frames, which maxFrameBytes limits anyway.
+		const maxChars = maxFrameBytes === Infinity ? Infinity : Math.max(SSE_CHUNK_CHARS, Math.ceil(maxFrameBytes * 4 / 3)) + 1024;
+		// The byte chunks one read brings.
+		const chunksOf = (done, value) => {
+			if (!sse) return done ? [] : [value];
+			const events = done
+				? [...splitter.push(decoder.decode()), ...splitter.flush()]
+				: splitter.push(decoder.decode(value, { stream: true }));
+			return events.map(eventBytes).filter(Boolean);
+		};
 		try {
 			for (;;) {
 				const { done, value } = await reader.read();
-				const events = done
-					? [...splitter.push(decoder.decode()), ...splitter.flush()]
-					: splitter.push(decoder.decode(value, { stream: true }));
-				for (const event of events) {
-					if (!event.dataText) continue;
-					try {
-						frames.push(base64Bytes(event.dataText));
-					} catch (e) {
-						continue; // not base64, so not frame bytes
-					}
-					for (let frame; (frame = frames.take());) {
-						if (onFrame(await openFrame(frame)) === false) {
+				for (const chunk of chunksOf(done, value)) {
+					frames.push(chunk);
+					for (let f; (f = frames.take());) {
+						if (onFrame(await openFrame(f)) === false) {
 							stop();
 							return false;
 						}
@@ -355,39 +389,7 @@
 					}
 				}
 				if (done) return true;
-				if (splitter.bufferedChars > maxChars) {
-					stop();
-					return false;
-				}
-			}
-		} finally {
-			reader.releaseLock();
-		}
-	}
-
-	// Read a Connect streaming body (a Response or a ReadableStream) to the end, calling onFrame for
-	// every frame with { endStream, payload, trailers }: payload already gunzipped; for the end-of-stream
-	// frame, trailers is its parsed JSON ({} if unparseable), otherwise null. Frames split across chunks
-	// are reassembled. Return false from onFrame to stop early; a frame longer than maxFrameBytes stops
-	// it too. Both cancel the stream without waiting (see readSseEvents) and resolve false. Resolves true
-	// at the end of the stream. Stream errors reject, after the frames that did arrive were delivered.
-	net.readConnectFrames = async function (source, onFrame, { maxFrameBytes = Infinity } = {}) {
-		if (isConnectOverSse(source)) return readConnectSseFrames(source, onFrame, maxFrameBytes);
-		const reader = (typeof Response !== 'undefined' && source instanceof Response ? source.body : source).getReader();
-		const stop = () => { reader.cancel().catch(() => { }); };
-		const frames = frameBuffer(maxFrameBytes);
-		try {
-			for (;;) {
-				const { done, value } = await reader.read();
-				if (done) return true;
-				frames.push(value);
-				for (let f; (f = frames.take());) {
-					if (onFrame(await openFrame(f)) === false) {
-						stop();
-						return false;
-					}
-				}
-				if (frames.tooLong) {
+				if (sse && splitter.bufferedChars > maxChars) {
 					stop();
 					return false;
 				}
@@ -1220,6 +1222,7 @@
 		const textDecoder = sse ? new TextDecoder() : null;
 		const textEncoder = sse ? new TextEncoder() : null;
 		const splitter = sse ? net.createSseSplitter() : null;
+		const eventBytes = sse ? sseByteDecoder() : null;
 		const injected = [];
 		let closed = false;
 		let ended = false;
@@ -1227,10 +1230,7 @@
 		let pendingRead = null;
 
 		const addEvent = (event) => {
-			let bytes = null;
-			try {
-				if (event.dataText !== null) bytes = base64Bytes(event.dataText);
-			} catch (e) { /* not base64: pass it through */ }
+			const bytes = eventBytes(event);
 			if (!bytes) {
 				units.push({ text: event.raw + '\n\n' });
 				return;
@@ -1249,7 +1249,8 @@
 			const f = frames.take();
 			return f && { frames: [f] };
 		};
-		// Outgoing frame bytes as body bytes: themselves, or as SSE events.
+		// Outgoing frame bytes as body bytes: themselves, or as SSE events cut like the server's (a
+		// filled snapshot runs to megabytes: one event would be a single multi-megabyte line).
 		const out = (list) => {
 			if (!sse || !list.length) return list;
 			const text = base64(concat(list));
