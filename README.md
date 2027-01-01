@@ -19,7 +19,7 @@ There is no bundler. Every file is a plain script listed directly in the extensi
 | Path | World | What |
 | --- | --- | --- |
 | `log/logger.js` | any (MAIN: one extension) | `configureLogger({ app, prefix })`, `createLogger(sender)`: always-on logging to the console and the extension's own `chrome.storage.local.debug_logs` (last 1000 entries). In MAIN, entries are relayed to the same app's ISOLATED world |
-| `log/viewer.html` | extension page | The debug-log viewer (filters, search, copy, clear). Open it with `openDebugLogs()` or in a tab; `?lang=` sets its language. List it and `log/viewer.js` in `web_accessible_resources` |
+| `log/viewer.html` | extension page | The debug-log viewer (filters, search, copy, clear). Open it with `openDebugLogs()` or in a tab; `?lang=` sets its language. "Copy debug info" shows only if the extension's background answers `{ type: 'CLAUDE_EXT_DEBUG_INFO' }` with the text to copy (it's meant for public bug reports, so leave out anything identifying). List it and `log/viewer.js` in `web_accessible_resources` |
 | `i18n/i18n-core.js` | any | `localize`, `translate`, `currentLocale`, `normalizeLocale`, `fmtNum`, the shared language override and account locale cache |
 | `i18n/account-locale-watcher.js` | MAIN | Records the account language from `PUT /api/account_profile`. IIFE, safe for every extension to load |
 | `i18n/<lang>.js` | - | Tables for the `shared.*` keys used by the files here: the sources of `i18n/all.js`, not loaded themselves |
